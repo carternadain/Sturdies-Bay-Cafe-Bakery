@@ -139,6 +139,23 @@
         <h2>The J pod mural</h2>
         <p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p>
       </header>
+      <svg class="pod" viewBox="0 0 1000 170" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Illustration of J pod's dorsal fins surfacing">
+        <defs>
+          <clipPath id="above-water"><rect x="0" y="0" width="1000" height="132"/></clipPath>
+          <path id="fin" d="M-30,0 C-20,-35 -25,-80 -42,-100 C0,-80 20,-35 32,0 Z"/>
+        </defs>
+        <g clip-path="url(#above-water)">
+          <g transform="translate(150 132) scale(.62)"><g class="fin" style="--i:0"><use href="#fin"/></g></g>
+          <g transform="translate(260 132) scale(1.18)"><g class="fin" style="--i:1"><use href="#fin"/></g></g>
+          <g transform="translate(390 132) scale(.7)"><g class="fin" style="--i:2"><use href="#fin"/></g></g>
+          <g transform="translate(470 132) scale(.42)"><g class="fin" style="--i:3"><use href="#fin"/></g></g>
+          <g transform="translate(610 132) scale(.66)"><g class="fin" style="--i:4"><use href="#fin"/></g></g>
+          <g transform="translate(740 132) scale(1.05)"><g class="fin" style="--i:5"><use href="#fin"/></g></g>
+          <g transform="translate(860 132) scale(.58)"><g class="fin" style="--i:6"><use href="#fin"/></g></g>
+        </g>
+        <path class="waterline" d="M0,132 Q40,126 80,132 T160,132 T240,132 T320,132 T400,132 T480,132 T560,132 T640,132 T720,132 T800,132 T880,132 T960,132 T1000,132"/>
+        <path class="waterline faint" d="M0,148 Q50,143 100,148 T200,148 T300,148 T400,148 T500,148 T600,148 T700,148 T800,148 T900,148 T1000,148"/>
+      </svg>
       <dl class="mural-facts">
         <div><dt>Artist</dt><dd>Tasli Shaw, Vancouver Island</dd></div>
         <div><dt>Subject</dt><dd>J pod, Southern Resident killer whales</dd></div>
@@ -280,6 +297,24 @@
       setInterval(update, 60000);
     })();
 
+    /* Hero: the chart tips back like a map on a table as you scroll */
+    (function () {
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const hero = document.querySelector('.hero');
+      const chart = document.getElementById('chart');
+      const title = document.querySelector('.hero-title');
+      let ticking = false;
+      function apply() {
+        ticking = false;
+        const p = Math.min(1, Math.max(0, scrollY / hero.offsetHeight));
+        chart.style.transform = 'perspective(1100px) rotateX(' + (p * 26).toFixed(2) + 'deg) scale(' + (1 + p * 0.18).toFixed(3) + ')';
+        title.style.transform = 'translateY(' + (-p * 90).toFixed(1) + 'px)';
+        title.style.opacity = (1 - p * 0.85).toFixed(3);
+      }
+      addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
+      apply();
+    })();
+
     /* Highlight the current section in the side menu */
     (function () {
       const links = [...document.querySelectorAll('.rail-nav a')];
@@ -405,13 +440,14 @@
         ctx.globalAlpha = 0.7;
         ctx.beginPath();
         let pen = false, labelAt = null;
+        const track = [];
         const x0 = W * 0.47; // starts right of the title's second line
         for (let x = W < 700 ? W + 1 : x0; x <= W; x += 4) {
           const y = H * (0.79 + 0.045 * Math.sin((x / W) * Math.PI * 2.2 + t * 3));
           const fi = Math.min(cols - 1, Math.round(x / CELL)), fj = Math.min(rows - 1, Math.round(y / CELL));
           const wet = field[fj * cols + fi] < SHALLOW;
           if (wet && !pen) { ctx.moveTo(x, y); pen = true; }
-          else if (wet) { ctx.lineTo(x, y); if (!labelAt && x > x0 + W * 0.12) labelAt = [x, y]; }
+          else if (wet) { ctx.lineTo(x, y); track.push([x, y]); if (!labelAt && x > x0 + W * 0.12) labelAt = [x, y]; }
           else pen = false;
         }
         ctx.stroke();
@@ -420,6 +456,29 @@
           ctx.font = 'italic 12px "IBM Plex Mono", monospace';
           ctx.fillStyle = C.ink; ctx.textAlign = 'left';
           ctx.fillText('J pod', labelAt[0] + 6, labelAt[1] - 10);
+        }
+
+        // Orcas travelling the track: dorsal fins surface and dive
+        if (track.length > 20) {
+          [[0, 26, 0], [0.07, 15, 1.7], [0.11, 13, 3.1], [0.2, 16, 4.4]].forEach(([offset, size, phase]) => {
+            const s = (t * 1.1 + offset) % 1;
+            const [fx, fy] = track[Math.floor(s * (track.length - 1))];
+            const up = Math.max(0, Math.sin(t * 38 + phase));
+            if (up < 0.05) return;
+            const h = size * up;
+            ctx.save();
+            ctx.translate(fx, fy);
+            ctx.fillStyle = C.ink;
+            ctx.beginPath();
+            ctx.moveTo(-h * 0.3, 0);
+            ctx.bezierCurveTo(-h * 0.2, -h * 0.35, -h * 0.25, -h * 0.8, -h * 0.42, -h);
+            ctx.bezierCurveTo(0, -h * 0.8, h * 0.2, -h * 0.35, h * 0.32, 0);
+            ctx.closePath();
+            ctx.fill();
+            ctx.strokeStyle = C.ink; ctx.globalAlpha = 0.35; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(-h * 0.9, 1.5); ctx.quadraticCurveTo(-h * 0.2, 4, h * 0.7, 1.5); ctx.stroke();
+            ctx.restore();
+          });
         }
 
         // Light: the bakery, on the shore

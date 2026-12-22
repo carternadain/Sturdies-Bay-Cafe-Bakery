@@ -139,7 +139,7 @@ main { margin-left: var(--rail); }
   border-bottom: 1px solid var(--ink);
   overflow: hidden;
 }
-#chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#chart { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transform-origin: 50% 100%; will-change: transform; }
 .hero-title {
   position: absolute;
   left: var(--gutter);
@@ -251,6 +251,11 @@ main { margin-left: var(--rail); }
 .group-note { margin-top: 12px; font-size: 0.9rem; color: var(--ink-soft); }
 
 /* ---------- Mural ---------- */
+.pod { display: block; width: 100%; max-width: 100%; height: auto; margin: -8px 0 32px; overflow: visible; }
+.pod .fin { fill: var(--ink); }
+.pod .waterline { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.pod .waterline.faint { stroke-width: 1; opacity: 0.3; }
+
 .mural-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -365,6 +370,42 @@ main { margin-left: var(--rail); }
   .menu-grid, .details, .mural-facts { grid-template-columns: minmax(0, 1fr); }
   .map { aspect-ratio: 4 / 3; }
 }
+
+/* ---------- Scroll effects (browsers with scroll-driven animations) ----------
+   Without support, everything simply shows in place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section-head h2 {
+      animation: heading-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    .menu-group li, .details > div, .mural-facts > div, .intro-text {
+      animation: lift-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+    .photos { perspective: 1200px; }
+    .photos figure {
+      transform-origin: 50% 100%;
+      animation: swing-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+    .photos figure:nth-child(2) { animation-range: entry 8% cover 46%; }
+    .photos figure:nth-child(3) { animation-range: entry 16% cover 52%; }
+    .pod .fin {
+      animation: surface-fin linear both;
+      animation-timeline: --pod;
+      animation-range: entry calc(20% + var(--i) * 6%) cover calc(42% + var(--i) * 4%);
+    }
+    .pod { view-timeline: --pod block; }
+  }
+}
+@keyframes heading-in { from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
+@keyframes lift-in { from { opacity: 0; transform: translateY(22px); } }
+@keyframes swing-up { from { opacity: 0; transform: rotateX(28deg) translateY(60px) scale(0.94); } }
+@keyframes surface-fin { from { transform: translateY(110px); } }
 
 /* ---------- Opening sequence: chart surfaces, then the title ---------- */
 #chart { animation: surface 1.4s ease both; }
