@@ -5,7 +5,7 @@ Sturdies Bay Bakery on Galiano Island, BC.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page: chart hero, menu, photos, visit details |
+| `index.html` | The page: chart hero, menu, photos, mural, the 3D ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
@@ -42,9 +42,9 @@ python3 -m http.server 8080
 2. Framework preset: **Other**. Leave the build command and root directory as they are.
 3. Deploy.
 
-After the first deploy, in `index.html`, change the `og:image` and `image` values
-from `/og-image.png` to the full address (e.g. `https://sturdiesbaybakery.ca/og-image.png`)
-so link previews work everywhere.
+The site lives at <https://sturdies-bakery.vercel.app>. If it moves to its own
+domain, replace that address everywhere in `index.html` so link previews and
+search results point to the right place.
 
 ## Still needed from the owners
 
