@@ -183,9 +183,12 @@
       </svg>
     </section>
 
-    <!-- Crossing: a pop-up chart. Scrolling sails the ferry over (see the script) -->
+    <!-- Crossing: the chart in real 3D. Scrolling sails the ferry over (crossing.js) -->
     <section class="crossing" id="crossing">
       <div class="crossing-stage">
+        <canvas aria-hidden="true"></canvas>
+        <span class="sign" data-at="395,1290,16" aria-hidden="true">Victoria</span>
+        <span class="sign bakery-sign" data-at="628,366,20" aria-hidden="true">Sturdies Bay Bakery</span>
         <div class="crossing-text wrap">
           <h2>Brought over by boat</h2>
           <ol>
@@ -194,67 +197,7 @@
             <li>Off at Sturdies Bay, and we’re steps from the terminal.</li>
           </ol>
         </div>
-        <div class="crossing-scene" aria-hidden="true">
-          <div class="plane">
-            <svg class="sheet" viewBox="-900 -300 2100 1900">
-              <defs>
-                <path id="coast" d="M-900,625Q-900,-300 -510,-300Q-120,-300 -116,-281Q-111,-262 -113,-243Q-115,-223 -113,-204Q-110,-184 -101,-167Q-93,-149 -87,-131Q-81,-112 -81,-93Q-82,-74 -78,-55Q-74,-36 -67,-18Q-60,0 -56,19Q-52,39 -44,56Q-35,74 -29,93Q-23,112 -24,132Q-25,151 -23,171Q-21,190 -15,209Q-9,228 -1,245Q7,263 14,282Q20,300 23,314Q26,328 30,341Q34,355 36,369Q39,383 36,397Q34,411 39,424Q44,438 44,452Q45,466 50,479Q55,492 58,506Q60,520 62,531Q63,541 68,551Q74,560 75,571Q77,581 76,592Q76,603 81,612Q86,622 93,630Q100,638 101,649Q102,660 106,670Q110,680 109,693Q109,707 112,720Q116,732 121,744Q127,756 131,769Q135,781 141,793Q148,805 153,817Q158,829 161,842Q164,855 167,867Q170,880 172,889Q175,897 179,905Q183,913 186,922Q189,931 189,940Q189,949 191,957Q194,966 198,974Q202,982 207,990Q212,997 218,1004Q225,1010 228,1003Q230,996 231,989Q232,982 230,974Q229,967 230,960Q231,952 234,946Q238,940 239,933Q241,925 243,918Q246,912 251,906Q255,900 258,895Q261,889 264,884Q267,879 269,873Q270,867 271,861Q272,855 275,850Q278,844 280,838Q281,833 283,827Q285,821 287,816Q290,810 294,809Q299,809 303,807Q307,805 311,803Q315,801 319,799Q323,797 326,794Q329,791 332,788Q335,785 339,782Q342,779 346,777Q350,775 353,778Q356,782 358,786Q360,790 364,792Q368,795 371,798Q374,801 377,804Q381,807 383,811Q386,814 389,817Q393,820 396,823Q400,825 397,833Q393,841 393,850Q392,859 394,867Q397,876 396,884Q396,893 398,902Q400,910 399,919Q398,928 400,936Q401,945 406,952Q410,960 413,968Q416,977 419,985Q422,994 424,1002Q426,1011 427,1020Q428,1029 430,1038Q431,1046 431,1055Q431,1064 430,1073Q430,1082 430,1091Q430,1100 431,1108Q433,1116 436,1124Q439,1132 440,1140Q440,1148 440,1157Q441,1165 443,1173Q446,1181 448,1189Q449,1197 451,1205Q452,1213 451,1222Q450,1230 448,1237Q446,1243 446,1250Q446,1257 444,1264Q443,1270 439,1276Q435,1282 432,1288Q429,1294 427,1301Q424,1307 420,1312Q416,1318 413,1324Q410,1330 405,1333Q400,1336 395,1337Q389,1339 384,1341Q379,1343 374,1346Q370,1349 365,1352Q360,1355 356,1359Q352,1363 346,1365Q341,1366 335,1368Q330,1370 325,1367Q320,1364 314,1362Q308,1360 302,1360Q296,1359 291,1356Q285,1354 280,1353Q274,1351 268,1350Q262,1348 256,1347Q251,1346 245,1343Q240,1340 235,1346Q230,1352 226,1358Q223,1365 218,1371Q213,1377 208,1383Q202,1388 195,1391Q188,1395 181,1398Q174,1401 167,1405Q160,1408 155,1414Q150,1420 140,1423Q131,1426 122,1431Q114,1436 104,1438Q94,1440 85,1445Q77,1451 68,1454Q58,1457 49,1460Q39,1463 29,1465Q20,1467 10,1468Q0,1470 -16,1471Q-32,1473 -47,1476Q-62,1480 -78,1483Q-93,1485 -109,1487Q-124,1490 -140,1491Q-156,1492 -172,1491Q-188,1490 -203,1493Q-219,1496 -234,1498Q-250,1500 -575,1525Q-900,1550 -900,625ZM119,189Q120,180 127,184Q135,188 140,194Q146,200 153,203Q160,207 167,211Q175,214 180,220Q186,226 190,233Q194,240 200,245Q207,251 213,255Q220,260 225,268Q230,277 235,285Q240,293 244,303Q247,312 252,320Q257,329 260,338Q263,348 266,357Q270,366 274,375Q278,384 284,392Q290,400 291,408Q292,416 292,424Q292,432 293,440Q295,448 298,456Q300,463 303,471Q305,479 309,486Q313,493 316,500Q320,507 325,514Q330,520 328,527Q326,535 323,542Q321,549 318,556Q316,564 316,571Q315,579 314,587Q313,594 314,602Q315,610 316,617Q316,625 318,633Q320,640 315,642Q310,645 306,649Q303,653 297,655Q292,656 288,660Q284,663 279,666Q275,669 270,672Q266,675 262,679Q258,683 254,686Q250,690 245,685Q240,680 237,675Q233,669 231,662Q228,656 224,651Q220,645 217,639Q214,633 210,628Q205,623 201,617Q197,611 194,606Q190,600 188,592Q187,584 184,577Q181,569 178,562Q175,555 171,548Q167,541 166,533Q165,525 163,518Q160,510 157,503Q153,496 152,488Q150,480 146,471Q142,462 136,453Q131,445 127,436Q124,426 120,417Q117,408 117,398Q117,388 116,378Q115,368 111,358Q107,349 103,339Q100,330 102,321Q103,311 104,302Q105,292 106,283Q107,273 106,264Q105,254 108,245Q110,236 112,227Q114,217 116,208Q118,199 119,189ZM482,646Q480,640 484,638Q487,636 490,633Q493,630 497,628Q500,626 504,626Q508,625 512,624Q516,623 520,623Q524,622 528,621Q532,621 536,620Q540,620 545,624Q550,628 555,632Q559,636 564,641Q568,645 572,651Q575,656 578,662Q582,667 586,672Q591,676 593,682Q596,688 598,694Q600,700 605,704Q611,709 615,714Q618,720 621,726Q624,733 628,738Q631,744 636,749Q641,754 644,760Q647,766 650,772Q653,778 657,784Q660,790 659,795Q659,799 657,803Q656,808 654,812Q652,816 650,820Q648,824 647,829Q646,833 646,838Q646,843 644,847Q642,851 641,855Q640,860 635,859Q630,859 626,858Q621,857 617,855Q613,852 608,850Q603,849 599,846Q595,844 591,842Q587,839 582,837Q578,835 574,833Q570,830 566,825Q561,819 558,813Q555,807 553,801Q550,795 546,789Q543,783 539,777Q535,772 531,766Q527,761 524,755Q520,749 515,744Q510,740 510,733Q509,727 507,721Q505,714 503,708Q501,702 499,696Q497,689 494,683Q491,678 489,672Q486,665 486,659Q485,652 482,646ZM252,-132Q250,-140 256,-141Q263,-143 268,-146Q274,-149 281,-150Q287,-150 294,-150Q300,-150 306,-139Q313,-127 317,-115Q322,-102 329,-91Q336,-80 347,-72Q357,-64 360,-51Q362,-38 367,-26Q372,-14 380,-4Q388,7 394,18Q400,30 407,39Q413,48 418,59Q423,69 431,77Q438,86 444,96Q449,106 454,116Q460,126 469,133Q478,141 484,150Q490,160 495,170Q500,180 505,190Q510,199 515,209Q521,218 529,225Q537,232 545,239Q553,247 560,255Q567,263 574,271Q582,278 588,286Q595,295 603,302Q610,310 613,313Q616,316 620,319Q623,321 627,324Q630,326 633,330Q636,333 638,337Q640,340 643,344Q646,347 649,351Q651,354 653,358Q655,362 649,364Q643,365 638,369Q633,372 628,375Q623,378 617,381Q612,384 609,382Q606,379 603,377Q599,375 596,372Q594,369 591,366Q588,363 585,362Q581,361 578,359Q574,357 571,355Q567,353 564,352Q560,350 553,345Q547,341 540,336Q534,332 528,326Q523,320 518,313Q513,307 509,300Q504,294 498,288Q493,283 487,277Q482,271 476,265Q470,260 461,252Q453,244 447,234Q441,224 433,215Q426,206 420,196Q414,186 406,177Q399,168 391,159Q384,150 380,139Q375,128 368,119Q360,110 356,101Q353,92 347,84Q341,77 334,69Q328,62 321,55Q315,48 310,40Q305,31 303,22Q301,12 297,3Q292,-5 286,-13Q280,-20 276,-27Q272,-34 269,-41Q265,-48 264,-56Q263,-63 262,-71Q261,-79 260,-87Q259,-94 257,-102Q256,-110 255,-117Q254,-125 252,-132ZM598,467Q600,462 605,461Q611,459 616,457Q621,456 626,454Q631,451 635,448Q640,445 644,441Q648,438 654,435Q659,433 664,431Q669,430 675,429Q680,428 685,431Q690,435 695,437Q701,439 706,442Q712,444 718,445Q723,446 729,447Q735,448 741,449Q747,449 752,449Q758,448 764,449Q770,450 771,454Q772,459 774,463Q776,467 777,472Q777,476 779,480Q781,485 782,489Q783,494 785,498Q787,502 787,507Q788,511 789,516Q790,520 786,524Q782,527 777,529Q772,531 767,535Q763,538 759,542Q756,546 751,549Q747,552 741,554Q736,556 732,559Q728,562 724,566Q720,570 714,568Q709,566 703,565Q697,565 692,562Q687,559 682,557Q676,554 670,555Q665,555 659,554Q653,552 647,552Q641,552 636,551Q630,550 628,547Q625,544 622,542Q619,540 616,538Q613,535 610,533Q608,530 605,527Q603,523 601,520Q599,517 596,514Q594,511 592,508Q590,505 591,499Q591,494 592,489Q593,483 594,478Q595,472 598,467ZM731,645Q730,640 736,636Q743,632 748,627Q754,622 761,619Q768,616 775,615Q783,613 790,612Q797,611 804,609Q811,607 819,606Q826,604 833,602Q840,600 847,605Q853,609 861,611Q869,614 876,616Q884,618 891,620Q899,623 906,626Q913,630 921,632Q928,635 936,636Q944,636 952,638Q960,640 963,645Q965,649 968,654Q971,658 973,663Q975,668 976,673Q977,678 977,684Q977,689 978,694Q979,699 979,704Q979,710 980,715Q980,720 973,724Q966,727 959,729Q951,731 944,734Q937,736 929,737Q921,738 914,739Q906,739 898,738Q891,738 883,738Q875,738 868,739Q860,740 853,739Q847,738 841,736Q835,734 828,732Q822,729 816,728Q809,727 804,724Q798,720 792,717Q786,715 779,714Q773,714 766,712Q760,710 758,706Q755,702 752,698Q749,694 746,690Q743,686 741,682Q740,677 737,673Q735,669 733,664Q732,659 732,655Q731,650 731,645ZM382,450Q380,445 384,442Q388,439 392,435Q395,432 399,428Q403,425 408,423Q412,420 414,424Q415,428 417,433Q419,437 421,440Q424,444 426,448Q428,452 425,456Q421,460 417,464Q413,467 409,470Q405,474 401,478Q398,482 396,477Q394,473 391,468Q388,464 386,459Q384,455 382,450Z"/>
-                <symbol id="trees" viewBox="0 0 60 60"><path d="M14,60V52H4L11,40H7L15,26L23,40H19L26,52H17V60ZM36,60V50H23L32,34H27L38,8L49,34H44L53,50H40V60Z"/></symbol>
-              </defs>
-              <use href="#coast" class="depth" stroke-width="122"/><use href="#coast" class="water" stroke-width="120"/>
-              <use href="#coast" class="depth" stroke-width="82"/><use href="#coast" class="water" stroke-width="80"/>
-              <use href="#coast" class="shoal" stroke-width="40"/>
-              <use href="#coast" class="land"/>
-              <path class="road" d="M395,1290 C425,1150 350,980 345,900 S360,810 368,784"/>
-              <path class="lane" d="M368,784 C400,720 425,650 430,590 S450,450 520,405 S600,418 626,388"/>
-            </svg>
-            <svg class="pop tree" style="left:27.0%;top:-5.1%;--s:0.82"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:34.2%;top:2.0%;--s:0.85"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:39.8%;top:3.7%;--s:0.76"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:42.5%;top:7.2%;--s:1.13"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:45.4%;top:11.7%;--s:0.84"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:48.6%;top:14.6%;--s:1.01"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:18.1%;top:16.4%;--s:0.79"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:50.9%;top:17.1%;--s:1.04"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:12.3%;top:18.4%;--s:0.83"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:16.6%;top:21.0%;--s:0.99"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:18.6%;top:25.9%;--s:1.19"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:24.2%;top:27.3%;--s:0.98"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:67.4%;top:30.2%;--s:1.08"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:19.3%;top:30.7%;--s:0.79"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:61.7%;top:31.8%;--s:1.04"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:71.7%;top:32.0%;--s:0.80"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:74.4%;top:34.9%;--s:0.90"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:25.8%;top:35.3%;--s:0.99"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:78.3%;top:42.9%;--s:0.88"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:53.6%;top:43.1%;--s:1.02"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:90.2%;top:45.2%;--s:1.11"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:51.6%;top:45.9%;--s:0.94"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:56.8%;top:50.5%;--s:0.94"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:61.9%;top:54.4%;--s:0.91"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:3.5%;top:55.9%;--s:1.17"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:-13.4%;top:58.4%;--s:0.77"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:15.0%;top:64.1%;--s:0.87"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:25.9%;top:70.3%;--s:1.05"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:1.0%;top:74.0%;--s:0.92"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:16.1%;top:81.2%;--s:0.97"><use href="#trees"/></svg>
-            <svg class="pop tree" style="left:-9.4%;top:87.6%;--s:1.08"><use href="#trees"/></svg>
-            <span class="pop sign" style="left:39.5%;top:86%">Victoria</span>
-            <span class="pop sign bakery-sign" style="left:63.2%;top:24.4%">Sturdies Bay Bakery</span>
-            <svg class="pop orca" style="left:51%;top:37.4%;--s:1"><use href="#fin-pop"/></svg>
-            <svg class="pop orca" style="left:53.6%;top:36.8%;--s:.6"><use href="#fin-pop"/></svg>
-            <svg class="pop orca" style="left:55.4%;top:38.2%;--s:.7"><use href="#fin-pop"/></svg>
-            <svg class="pop ferry" viewBox="0 0 150 52">
-              <path class="hull" d="M3,30H147L137,51H11Z"/>
-              <path class="deck" d="M14,30V19H132L137,30ZM26,19V10H112L117,19ZM90,10V3H106L109,10Z"/>
-              <path class="stripe" d="M4,35H145L143,39H6Z"/>
-              <path class="windows" d="M20,24.500H128M33,14.500H108"/>
-              <path class="hull" d="M50,10V2H61V10Z"/>
-            </svg>
-          </div>
-        </div>
       </div>
-      <svg width="0" height="0" aria-hidden="true"><symbol id="fin-pop" viewBox="0 0 80 100"><path d="M14,100 C24,65 19,20 2,0 C44,20 64,65 76,100Z"/></symbol></svg>
     </section>
 
     <!-- Visit -->
@@ -394,58 +337,6 @@
       }
       addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(apply); } }, { passive: true });
       apply();
-    })();
-
-    /* Crossing: the chart lies back as it arrives (which stands the cut-outs up),
-       then scrolling follows the route from Victoria to Sturdies Bay. */
-    (function () {
-      const section = document.getElementById('crossing');
-      const scene = section.querySelector('.crossing-scene');
-      const plane = section.querySelector('.plane');
-      const ferry = section.querySelector('.ferry');
-      const steps = [...section.querySelectorAll('li')];
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const sample = path => {
-        const total = path.getTotalLength();
-        return Array.from({ length: 101 }, (_, i) => path.getPointAtLength(total * i / 100));
-      };
-      const road = sample(section.querySelector('.road'));
-      const lane = sample(section.querySelector('.lane'));
-      const at = (pts, u) => {
-        const i = Math.min(99, Math.floor(u * 100)), f = u * 100 - i;
-        return [pts[i].x + (pts[i + 1].x - pts[i].x) * f, pts[i].y + (pts[i + 1].y - pts[i].y) * f];
-      };
-      const span = (p, a, b) => { const u = Math.min(1, Math.max(0, (p - a) / (b - a))); return u * u * (3 - 2 * u); };
-
-      function show(p, arrive) {
-        const drive = span(p, 0.06, 0.36), sail = span(p, 0.4, 0.88);
-        const k = plane.offsetWidth / 1000;
-        const boat = at(lane, sail);
-        const [x, y] = sail > 0 ? boat : at(road, drive);
-        const tilt = 58 * arrive;
-        plane.style.setProperty('--tilt', tilt.toFixed(2) + 'deg');
-        plane.style.transform = 'rotateX(' + tilt.toFixed(2) + 'deg) translate(' + (-x * k).toFixed(1) + 'px,' + (-y * k).toFixed(1) + 'px)';
-        ferry.style.left = boat[0] / 10 + '%';
-        ferry.style.top = boat[1] / 15 + '%';
-        const now = p < 0.34 ? 0 : p < 0.82 ? 1 : 2;
-        steps.forEach((li, i) => li.classList.toggle('on', i === now));
-      }
-
-      if (still) { section.classList.add('is-still'); show(0.8, 1); addEventListener('resize', () => show(0.8, 1)); return; }
-
-      let near = false, ticking = false;
-      function update() {
-        ticking = false;
-        const r = section.getBoundingClientRect();
-        const stage = scene.parentElement.offsetHeight;
-        const p = Math.min(1, Math.max(0, (innerHeight - stage - r.top) / (r.height - stage)));
-        show(p, span(1 - r.top / innerHeight, 0.25, 1));
-      }
-      const queue = () => { if (near && !ticking) { ticking = true; requestAnimationFrame(update); } };
-      new IntersectionObserver(e => { near = e[0].isIntersecting; queue(); }, { rootMargin: '100px' }).observe(section);
-      addEventListener('scroll', queue, { passive: true });
-      addEventListener('resize', queue);
-      update();
     })();
 
     /* Highlight the current section in the side menu */
@@ -745,5 +636,6 @@
       if (!still) requestAnimationFrame(loop);
     })();
   </script>
+  <script src="crossing.js" defer></script>
 </body>
 </html>
