@@ -60,7 +60,7 @@ h1, h2 {
 }
 h2 { font-size: clamp(3rem, 7vw, 6rem); }
 
-.wrap { max-width: 1120px; padding-inline: var(--gutter); }
+.wrap { max-width: 1240px; padding-inline: var(--gutter); }
 
 /* ---------- Rail ---------- */
 .rail {
@@ -88,8 +88,10 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   font-size: 1.15rem;
 }
 .flare { width: 14px; height: 22px; fill: var(--magenta); flex: none; margin-top: 1px; }
-.rail-nav { display: flex; flex-direction: column; gap: 10px; }
+.rail-nav { display: flex; flex-direction: column; }
 .rail-nav a {
+  position: relative;
+  padding-block: 7px;
   text-decoration: none;
   font-weight: 500;
   color: var(--ink-soft);
@@ -97,7 +99,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 }
 .rail-nav a:hover { color: var(--magenta); }
 .rail-nav a[aria-current] { color: var(--ink); }
-.rail-nav a[aria-current]::before { content: "→ "; color: var(--magenta); }
+/* sits in the margin, so nothing moves when the section changes */
+.rail-nav a[aria-current]::before { content: ""; position: absolute; left: -28px; top: 9px; bottom: 9px; width: 4px; background: var(--magenta); }
 
 /* Open / closed badge (shown once hours are set in config.js) */
 .status {
@@ -105,7 +108,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   align-items: center;
   gap: 8px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   line-height: 1.3;
   color: var(--ink-soft);
   margin-top: -28px;
@@ -125,7 +128,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   flex-direction: column;
   gap: 10px;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.82rem;
   color: var(--ink-soft);
 }
 .rail-foot a { color: var(--ink); text-decoration: none; }
@@ -151,7 +154,7 @@ main { margin-left: var(--rail); }
 .chart-note {
   display: inline-block;
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   background: var(--paper);
   border: 1px solid var(--ink);
   padding: 4px 10px;
@@ -168,6 +171,7 @@ main { margin-left: var(--rail); }
   font-weight: 500;
   background: var(--paper);
   padding: 6px 12px;
+  text-wrap: balance;
 }
 
 /* ---------- Intro ---------- */
@@ -217,7 +221,7 @@ main { margin-left: var(--rail); }
 }
 .section-head p { color: var(--ink-soft); max-width: 32em; }
 
-.menu, .mural, .bakery, .visit { padding-top: var(--space); }
+.menu, .visit { padding-top: var(--space); }
 
 /* ---------- Menu ---------- */
 .menu-grid {
@@ -226,13 +230,13 @@ main { margin-left: var(--rail); }
   gap: 40px clamp(24px, 3vw, 40px);
 }
 .menu-group h3 {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.75rem;
+  font-family: var(--font-display);
+  font-stretch: 70%;
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--magenta);
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .menu-group ul { list-style: none; margin: 0; padding: 0; }
 .menu-group li {
@@ -246,33 +250,22 @@ main { margin-left: var(--rail); }
   justify-content: space-between;
   gap: 2px 12px;
 }
-.menu-group small { font-family: var(--font-mono); font-size: 0.72rem; font-weight: 400; color: var(--ink-soft); }
+.menu-group small { font-size: 0.88rem; font-weight: 400; color: var(--ink-soft); }
 .menu-group small.mark { color: var(--magenta); }
-.group-note { margin-top: 12px; font-size: 0.9rem; color: var(--ink-soft); }
+.group-note { margin-top: 20px; font-size: 1rem; color: var(--ink-soft); text-wrap: pretty; }
+.group-note a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 
-/* ---------- Mural ---------- */
-.pod { display: block; width: 100%; max-width: 100%; height: auto; margin: -8px 0 32px; overflow: visible; }
-.pod .fin { fill: var(--ink); }
-.pod .waterline { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-.pod .waterline.faint { stroke-width: 1; opacity: 0.3; }
-
-.mural-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px clamp(20px, 3vw, 40px);
-  margin: 0;
-}
-.mural-facts dt {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--magenta);
-  margin-bottom: 8px;
-}
-.mural-facts dd { margin: 0; font-size: 1.15rem; font-weight: 500; }
+/* ---------- Mural: the one full-colour band, fins rising out of an ink sea ---------- */
+.mural { margin-top: var(--space); background: var(--shallow); overflow: hidden; }
+.mural-text { padding-top: clamp(56px, 8vw, 104px); }
+.mural-text h2 { font-size: clamp(3.4rem, 10vw, 8.5rem); }
+.mural-text p { margin-top: 24px; max-width: 36em; font-size: 1.1rem; text-wrap: pretty; }
+.pod { display: block; width: 100%; aspect-ratio: 1000 / 170; min-height: 170px; margin-top: 24px; }
+.pod .fin, .pod .sea { fill: var(--ink); }
+.pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
 
 /* ---------- Photos ---------- */
+.bakery { padding-top: clamp(48px, 6vw, 80px); }
 .photos {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;
@@ -289,34 +282,31 @@ main { margin-left: var(--rail); }
   left: 14px; bottom: 12px;
   font-family: var(--font-mono);
   font-style: italic;
-  font-size: 0.75rem;
+  font-size: 0.82rem;
   color: var(--ink-soft);
 }
 .photo img { position: relative; width: 100%; height: 100%; object-fit: cover; }
-.photos figcaption { margin-top: 10px; font-family: var(--font-mono); font-size: 0.75rem; color: var(--ink-soft); }
+.photos figcaption { margin-top: 10px; font-size: 0.95rem; color: var(--ink-soft); }
 
 /* ---------- Visit ---------- */
-.details {
+.visit-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px clamp(20px, 3vw, 40px);
-  margin: 0 0 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+  gap: 40px clamp(24px, 5vw, 64px);
 }
+.details { display: grid; gap: 24px; margin: 0 0 32px; }
 .details dt {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--magenta);
-  margin-bottom: 8px;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
 }
-.details dd { margin: 0; font-weight: 500; }
+.details dd { margin: 0; font-size: 1.15rem; font-weight: 500; line-height: 1.45; }
 .details a { text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 .hours-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .hours-row span:first-child { color: var(--ink-soft); font-weight: 400; }
-.map { aspect-ratio: 21 / 9; max-width: 100%; background: var(--shallow); border: 1px solid var(--ink); overflow: hidden; margin-bottom: 20px; }
+.map { min-height: 420px; max-width: 100%; background: var(--shallow); border: 1px solid var(--ink); overflow: hidden; }
 .map iframe { width: 100%; height: 100%; border: 0; display: block; filter: grayscale(0.5); }
-.visit-links { display: flex; flex-wrap: wrap; gap: 12px 32px; }
+.visit-links { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 
 /* ---------- Footer ---------- */
 .footer a { color: inherit; }
@@ -330,10 +320,12 @@ main { margin-left: var(--rail); }
   margin-top: var(--space);
   padding-block: 28px;
   border-top: 1px solid var(--rule);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
+
+/* ---------- Call / Directions bar (phones only) ---------- */
+.quick { display: none; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 860px) {
@@ -345,42 +337,62 @@ main { margin-left: var(--rail); }
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: calc(14px + env(safe-area-inset-top, 0px)) var(--gutter) 14px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) var(--gutter) 4px;
     border-right: 0;
     border-bottom: 1px solid var(--rule);
   }
   .rail-logo br { display: none; }
   .rail-logo { align-items: center; font-size: 1.05rem; }
-  .rail-nav { flex-direction: row; gap: 18px; font-size: 0.95rem; }
+  .rail-nav { flex-direction: row; gap: 4px; font-size: 1rem; margin-right: -8px; }
+  .rail-nav a { padding: 10px 8px; }
+  .rail-nav a[aria-current]::before { left: 8px; right: 8px; top: auto; bottom: 7px; width: auto; height: 2px; }
   .rail-foot { display: none; }
   .status { margin: 0; order: 2; }
   .rail-nav { order: 3; }
   main { margin-left: 0; }
-  section[id] { scroll-margin-top: 96px; }
+  section[id] { scroll-margin-top: 52px; }
+  .menu, .visit { scroll-margin-top: 0; }
   .hero { height: clamp(440px, 70vh, 600px); }
   .section-head { grid-template-columns: minmax(0, 1fr); }
   .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .photos figure:first-child { grid-column: 1 / -1; }
   .photos figure:first-child .photo { aspect-ratio: 16 / 10; }
 }
+@media (max-width: 620px) {
+  .visit-grid { grid-template-columns: minmax(0, 1fr); }
+  .map { min-height: 0; aspect-ratio: 4 / 3; }
+}
 @media (max-width: 520px) {
-  .rail-nav a[href="#bakery"] { display: none; }
-  .rail { flex-wrap: wrap; row-gap: 6px; }
-  .status { order: 4; width: 100%; }
-  .menu-grid, .details, .mural-facts { grid-template-columns: minmax(0, 1fr); }
-  .map { aspect-ratio: 4 / 3; }
+  .hero h1 { font-size: min(4.2rem, 17vw); }
+  .rail { flex-wrap: wrap; gap: 0 8px; }
+  .rail-logo { font-size: 1rem; gap: 8px; }
+  .status { order: 4; width: 100%; padding-bottom: 8px; }
+  .coords { display: none; }
+  .hero-sub { font-size: 0.9rem; padding-inline: 10px; }
+  .menu-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .quick {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--ink);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
+  .quick a + a { border-left: 1px solid var(--ink-soft); }
+  .quick a:active { background: var(--magenta); }
+  .quick a:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
+  .footer { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* ---------- Scroll effects (browsers with scroll-driven animations) ----------
    Without support, everything simply shows in place. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .section-head h2 {
-      animation: heading-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 28%;
-    }
-    .menu-group li, .details > div, .mural-facts > div, .intro-text {
+    /* Text only moves, never fades: it stays readable wherever you stop */
+    .section-head h2, .mural-text h2, .menu-group li, .details > div {
       animation: lift-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
@@ -397,14 +409,13 @@ main { margin-left: var(--rail); }
     .pod .fin {
       animation: surface-fin linear both;
       animation-timeline: --pod;
-      animation-range: entry calc(20% + var(--i) * 6%) cover calc(42% + var(--i) * 4%);
+      animation-range: entry calc(10% + var(--i) * 6%) cover calc(30% + var(--i) * 3%);
     }
     .pod { view-timeline: --pod block; }
   }
 }
-@keyframes heading-in { from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
-@keyframes lift-in { from { opacity: 0; transform: translateY(22px); } }
-@keyframes swing-up { from { opacity: 0; transform: rotateX(28deg) translateY(60px) scale(0.94); } }
+@keyframes lift-in { from { transform: translateY(28px); } }
+@keyframes swing-up { from { transform: rotateX(28deg) translateY(60px) scale(0.94); } }
 @keyframes surface-fin { from { transform: translateY(110px); } }
 
 /* ---------- Opening sequence: chart surfaces, then the title ---------- */
@@ -416,13 +427,7 @@ main { margin-left: var(--rail); }
 @keyframes surface { from { opacity: 0; filter: blur(6px); } }
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 
-@media (hover: hover) {
-  .menu-group li { transition: padding-left 0.2s ease; }
-  .menu-group li:hover { padding-left: 6px; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   #chart, .chart-note, .hero h1, .hero-sub { animation: none; }
-  .menu-group li { transition: none; }
 }
