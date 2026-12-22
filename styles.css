@@ -265,13 +265,19 @@ main { margin-left: var(--rail); }
 .pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
 
 /* ---------- Crossing: pinned real-time 3D chart (crossing.js) ---------- */
-.crossing { height: 480vh; }
-.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
+.crossing { height: 540vh; }
+.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--ink); color: var(--ink); --sky: var(--ink); }
+.crossing-stage.is-dark { color: var(--paper); }
 .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
-.crossing canvas.ready { opacity: 1; }
+/* Not quite 1: Chrome can drop a strip of a fully opaque canvas when a fixed bar covers its edge. */
+.crossing canvas.ready { opacity: 0.999; }
 /* keeps the words clear of the scenery */
-.crossing-text::before { content: ""; position: absolute; z-index: -1; inset: 0 -100vw -90px; background: linear-gradient(var(--paper) 58%, transparent); }
-.crossing-text { position: relative; z-index: 1; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
+.crossing-text::before { content: ""; position: absolute; z-index: -1; inset: -160px -100vw -36px; background: linear-gradient(var(--sky) 50%, transparent); opacity: 0.85; }
+/* Big screens: keep the shading behind the words, clear of the sunrise */
+@media (min-width: 1500px) {
+  .crossing-text::before { right: auto; width: 164vw; -webkit-mask-image: linear-gradient(to left, transparent, #000 14vw); mask-image: linear-gradient(to left, transparent, #000 14vw); }
+}
+.crossing-text { position: relative; z-index: 1; transition: color 0.4s ease; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
 .crossing-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
 .crossing-text ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; }
 .crossing-text li {
@@ -290,20 +296,21 @@ main { margin-left: var(--rail); }
   padding: 4px 11px;
   margin-top: -20px;
   background: var(--paper);
+  color: var(--ink);
   border: 1.5px solid var(--ink);
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
   transition: opacity 0.4s ease;
 }
-.sign::after { content: ""; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: 20px; background: var(--ink); }
+.sign::after { content: ""; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: 20px; background: currentColor; }
 .bakery-sign { background: var(--magenta); border-color: var(--magenta); color: var(--paper); }
 .bakery-sign::after { background: var(--magenta); }
 
 /* Reduced motion: one still view with every line readable. No WebGL: just the words */
 .crossing.is-still, .crossing.no-3d { height: auto; }
 .is-still .crossing-stage { position: relative; height: 900px; }
-.no-3d .crossing-stage { position: relative; height: auto; padding-top: 40px; }
+.no-3d .crossing-stage { position: relative; height: auto; padding-block: 40px 72px; color: var(--paper); }
 .no-3d canvas, .no-3d .sign { display: none; }
 :is(.is-still, .no-3d) .crossing-text ol { gap: 6px; }
 :is(.is-still, .no-3d) .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; max-width: 40em; font-size: 1.15rem; }
@@ -425,6 +432,8 @@ main { margin-left: var(--rail); }
     background: var(--ink);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  /* End the canvas above the bar */
+  .crossing:not(.is-still) canvas { height: calc(100% - 55px - env(safe-area-inset-bottom)); }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
   .quick a:active { background: var(--magenta); }

@@ -8,7 +8,7 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `index.html` | The page: chart hero, menu, photos, mural, the 3D ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
-| `crossing.js` | The 3D ferry crossing. Map shapes, camera path and models are all in here |
+| `crossing.js` | The 3D ferry crossing, night to morning. Map shapes, camera path (`KEYS`), time of day (`DAY`) and models are all in here |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
 | `og-image.png` | Image shown when the link is shared in texts and social apps |
 | `favicon.svg`, `apple-touch-icon.png` | Browser tab and phone home-screen icons |
