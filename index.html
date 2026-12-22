@@ -365,23 +365,57 @@
       const CELL = 7, LAND = 0.6, SHALLOW = 0.5;
       const LEVELS = [0.26, 0.32, 0.38, 0.44, SHALLOW, 0.55];
       let W, H, cols, rows, field, soundings = [];
+      let route = [], channel, terminal;
 
-      // Land rises toward the upper right, open water lower left
+      // Land rises toward the upper right, open water lower left;
+      // the ferry channel is always kept open
       function value(i, j, t) {
         const x = i / cols, y = j / rows;
-        return fbm(i * 0.045 + t, j * 0.045 - t * 0.6) * 0.8 + (x - y) * 0.42 + 0.12;
+        const v = fbm(i * 0.045 + t, j * 0.045 - t * 0.6) * 0.8 + (x - y) * 0.42 + 0.12;
+        const w = channel[j * cols + i];
+        return w && v > 0.45 ? v + (0.45 - v) * w : v; // ease land down to channel depth
+
+      }
+
+      // Where the bakery's light sits, and the ferry route into the terminal below it
+      const markerAt = () => [W * (W < 700 ? 0.7 : 0.72), H * 0.3];
+      function buildRoute() {
+        const [mx, my] = markerAt();
+        terminal = [mx - 22, my + 16];
+        const P = [[-0.06 * W, 0.1 * H], [0.28 * W, 0.0 * H], [0.5 * W, 0.42 * H], terminal];
+        route = [];
+        for (let k = 0; k <= 80; k++) {
+          const u = k / 80, v = 1 - u;
+          route.push([
+            v * v * v * P[0][0] + 3 * v * v * u * P[1][0] + 3 * v * u * u * P[2][0] + u * u * u * P[3][0],
+            v * v * v * P[0][1] + 3 * v * v * u * P[1][1] + 3 * v * u * u * P[2][1] + u * u * u * P[3][1]
+          ]);
+        }
+        // Carve a channel of open water along the route, narrowing into the terminal
+        channel = new Float32Array(cols * rows);
+        for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+          const x = i * CELL, y = j * CELL;
+          let best = 0;
+          route.forEach(([rx, ry], k) => {
+            const R = 34 - 18 * (k / 80);
+            const d = Math.hypot(x - rx, y - ry);
+            if (d < R) best = Math.max(best, Math.min(1, 1.8 * (1 - d / R)));
+          });
+          channel[j * cols + i] = best;
+        }
       }
 
       function resize() {
-        const r = canvas.getBoundingClientRect();
+        // client size ignores the scroll tilt's transform
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = r.width; H = r.height;
+        W = canvas.clientWidth; H = canvas.clientHeight;
         canvas.width = W * dpr; canvas.height = H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         cols = Math.ceil(W / CELL) + 1; rows = Math.ceil(H / CELL) + 1;
         field = new Float32Array(cols * rows);
         seed = 11;
         soundings = Array.from({ length: Math.round(W * H / 22000) }, () => [rand(), rand()]);
+        buildRoute();
       }
 
       function lerp(a, b, level) { return (level - a) / (b - a || 1e-6); }
@@ -481,8 +515,60 @@
           });
         }
 
+        // Ferry route: dashed magenta, as charts mark ferry routes
+        ctx.save();
+        ctx.setLineDash([9, 6]);
+        ctx.strokeStyle = C.magenta; ctx.globalAlpha = 0.75; ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        route.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+        ctx.stroke();
+        ctx.restore();
+        const [lx, ly] = route[Math.round(route.length * 0.3)];
+        ctx.font = 'italic 12px "IBM Plex Mono", monospace';
+        ctx.fillStyle = C.magenta; ctx.textAlign = 'left';
+        ctx.fillText('Ferry', lx + 8, ly - 10);
+
+        // The ferry: sails in, docks a moment, then the next sailing starts.
+        // Cycle is about 30 seconds; starts mid-crossing so a still frame shows it.
+        const cycle = (t / 1.25 + 0.45) % 1;
+        const travel = Math.min(1, cycle / 0.8);
+        const eased = travel < 1 ? 1 - Math.pow(1 - travel, 2.2) : 1;
+        const fade = cycle < 0.04 ? cycle / 0.04 : cycle > 0.94 ? (1 - cycle) / 0.06 : 1;
+        const idx = eased * (route.length - 1);
+        const k0 = Math.min(route.length - 2, Math.floor(idx));
+        const f = idx - k0;
+        const fx = route[k0][0] + (route[k0 + 1][0] - route[k0][0]) * f;
+        const fy = route[k0][1] + (route[k0 + 1][1] - route[k0][1]) * f;
+        const ang = Math.atan2(route[k0 + 1][1] - route[k0][1], route[k0 + 1][0] - route[k0][0]);
+        const L = W < 700 ? 30 : 38, B = L * 0.3;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(fx, fy);
+        ctx.rotate(ang);
+        if (travel < 1) {
+          // wake
+          ctx.strokeStyle = C.ink; ctx.lineWidth = 1; ctx.globalAlpha = fade * 0.35;
+          ctx.beginPath();
+          ctx.moveTo(-L / 2, -B / 2); ctx.lineTo(-L * 1.6, -B * 1.4);
+          ctx.moveTo(-L / 2, B / 2); ctx.lineTo(-L * 1.6, B * 1.4);
+          ctx.stroke();
+          ctx.globalAlpha = fade;
+        }
+        // hull, pointed at the bow
+        ctx.fillStyle = C.ink;
+        ctx.beginPath();
+        ctx.moveTo(-L / 2, -B / 2); ctx.lineTo(L / 2 - B * 0.6, -B / 2); ctx.lineTo(L / 2, 0);
+        ctx.lineTo(L / 2 - B * 0.6, B / 2); ctx.lineTo(-L / 2, B / 2); ctx.closePath();
+        ctx.fill();
+        // upper deck and bridge
+        ctx.fillStyle = C.deep;
+        ctx.fillRect(-L / 2 + 4, -B / 2 + 2.5, L * 0.55, B - 5);
+        ctx.fillStyle = C.magenta;
+        ctx.fillRect(L * 0.12, -B / 2 + 2.5, 3, B - 5);
+        ctx.restore();
+
         // Light: the bakery, on the shore
-        const mx = W * (W < 700 ? 0.7 : 0.72), my = H * 0.3;
+        const [mx, my] = markerAt();
         ctx.fillStyle = C.magenta;
         ctx.beginPath();
         ctx.moveTo(mx, my - 22);
