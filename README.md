@@ -25,10 +25,10 @@ Once hours are set, the site:
 
 ## Photos
 
-The photos are free Unsplash images linked from `images.unsplash.com`. To use the
-bakery's own photos, add them to an `images/` folder and change the `src="..."`
-values in `index.html`. If a photo fails to load, a labelled placeholder shows
-instead.
+The photos in `images/` are free Unsplash stock photos, not the bakery's own food.
+To replace one, save the new photo over both sizes (`-600` is 600px wide, `-large`
+up to 1200px) with the same file name. If a photo fails to load, a labelled
+placeholder shows instead.
 
 ## Preview locally
 
