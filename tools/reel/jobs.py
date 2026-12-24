@@ -1,5 +1,9 @@
+# Writes one job file per scene. To remake the pictures (needs Python with bpy, numpy, scipy, pillow, opencv-python-headless):
+#   python latte.py; python jobs.py
+#   python sandwich.py J-bun.json; python cup.py J-cup-wide.json; python cup.py J-cup-tall.json; python pod.py J-pod-wide.json; python pod.py J-pod-tall.json
+#   python pack.py cup-wide ../../images/reel/coffee 72      (bun -> sandwich 80, cup-tall -> coffee-tall 72, pod-wide -> pod, pod-tall -> pod-tall)
 import json,os,plan
-d=os.path.dirname(os.path.abspath(__file__))+'/out'
+d=os.path.dirname(os.path.abspath(__file__))+'/out'; os.makedirs(d,exist_ok=True)
 def order(n):  # coarse to fine, so a partial run is still usable
     o=[]; s=n-1
     for k in (16,8,4,2,1): o+=[i for i in list(range(0,n,k))+[n-1] if i not in o]

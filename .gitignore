@@ -1,2 +1,6 @@
 .DS_Store
 .vercel
+__pycache__/
+tools/reel/out/
+tools/reel/J-*.json
+tools/reel/latte.png
