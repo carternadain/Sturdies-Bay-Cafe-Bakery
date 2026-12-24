@@ -38,7 +38,7 @@
         const I = await fetch(dir + 'info.json').then(r => r.ok ? r.json() : Promise.reject());
         if (mine !== turn) return;
         const pick = Math.round(rest * (I.n - 1));
-        if (still) { await grab(pick, mine); if (mine === turn) { info = I; wake(); } return; }
+        if (still) { await grab(pick, mine); if (mine === turn) { info = I; ctx = canvas.getContext('2d'); dirty = true; wake(); } return; }
         const map = await fetch(dir + 'motion.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
         if (mine !== turn) return;
         info = I; if (!ctx) start(map);
@@ -66,7 +66,7 @@
 
     /* ---------- Drawing ---------- */
     function start(map) {
-      if (still || (!gl && !(gl = canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'high-performance' })))) { gl = null; ctx = canvas.getContext('2d'); return; }
+      if (!gl && !(gl = canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'high-performance' }))) { gl = null; ctx = canvas.getContext('2d'); return; }
       const p = gl.createProgram();
       for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
       gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p);
