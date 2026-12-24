@@ -26,7 +26,7 @@
     if (still) section.classList.add('is-still');
 
     let dir = '', info = null, blobs = [], ready = new Map(), waiting = new Set(), gl = null, ctx = null, u = null, tex = null, held = [-1, -1];
-    let near = false, running = false, at = -1, last = 0, cw = 0, ch = 0, turn = 0, dirty = true;
+    let near = false, running = false, at = -1, last = 0, cw = 0, ch = 0, turn = 0, dirty = true, quality = 1, slow = 0;
 
     /* ---------- Loading ---------- */
     async function open() {
@@ -38,10 +38,10 @@
         const I = await fetch(dir + 'info.json').then(r => r.ok ? r.json() : Promise.reject());
         if (mine !== turn) return;
         const pick = Math.round(rest * (I.n - 1));
-        if (still) { await grab(pick, mine); if (mine === turn) { info = I; ctx = canvas.getContext('2d'); dirty = true; wake(); } return; }
+        if (still) { await grab(pick, mine); if (mine === turn) { info = I; ctx = canvas.getContext('2d'); measure(); dirty = true; wake(); } return; }
         const map = await fetch(dir + 'motion.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
         if (mine !== turn) return;
-        info = I; if (!ctx) start(map);
+        info = I; if (!ctx) start(map); measure();
         // coarse to fine, nearest first, so there is something to show within a few files
         const order = [], from = Math.round(clamp(at < 0 ? 0 : at) * (I.n - 1));
         for (const k of [8, 4, 2, 1]) for (let i = 0; i < I.n; i++) if ((i % k === 0 || i === I.n - 1) && !order.includes(i)) order.push(i);
@@ -86,7 +86,9 @@
     canvas.addEventListener('webglcontextrestored', () => { dir = ''; open(); });
 
     function measure() {
-      const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : 1.5);
+      if (!info) return;
+      // no more pixels than the picture has, and fewer on a device that can't keep up
+      const r = canvas.getBoundingClientRect(), sharp = (contain ? Math.max : Math.min)(info.w / r.width, info.h / r.height) * 1.1, dpr = Math.min(devicePixelRatio || 1, 2, sharp) * quality;
       const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
       if (w !== cw || h !== ch) { cw = canvas.width = w; ch = canvas.height = h; dirty = true; }
     }
@@ -124,7 +126,9 @@
     /* ---------- Scrolling ---------- */
     const progress = () => { const r = section.getBoundingClientRect(), s = stage.getBoundingClientRect(), pin = parseFloat(getComputedStyle(stage).top) || 0; return clamp((pin - r.top) / Math.max(1, r.height - s.height)); };
     function tick(now) {
-      const goal = still ? rest : progress(), dt = Math.min(60, now - (last || now - 16)); last = now;
+      const goal = still ? rest : progress(), gap = now - (last || now - 16), dt = Math.min(60, gap); last = now;
+      slow = gap > 28 && gap < 200 ? slow + 1 : Math.max(0, slow - .5);
+      if (slow > 12 && quality > .5) { quality -= .2; slow = 0; measure(); }
       const was = at; at = at < 0 || Math.abs(goal - at) > .35 ? goal : at + (goal - at) * (1 - Math.exp(-dt / 70));
       if (Math.abs(goal - at) < 1e-4) at = goal;
       if (at !== was || dirty) { dirty = false; paint(at); section.style.setProperty('--p', at.toFixed(4)); beats.forEach(b => b.el.classList.toggle('on', still || (at >= b.r[0] && at <= b.r[1]))); }

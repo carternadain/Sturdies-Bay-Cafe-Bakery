@@ -441,6 +441,8 @@ main { margin-left: var(--rail); }
   /* End the canvas above the bar */
   .reel:not(.stack) canvas, .crossing:not(.is-still) canvas { height: calc(100% - 55px - env(safe-area-inset-bottom)); }
   .mark.is-light { top: -64px; height: 64px; }
+  .mural-text h2 { font-size: min(3.2rem, 14vw); }
+  .mural-text p { margin-top: 12px; }
   .stack canvas { inset: 12% 0 auto; height: 66%; }
   .stack-text { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .crossing-credit { right: 0; left: 0; bottom: calc(62px + env(safe-area-inset-bottom)); text-align: center; font-size: 0.68rem; }
@@ -461,8 +463,13 @@ main { margin-left: var(--rail); }
   .coffee.is-still .beat p { margin-top: 4px; font-size: 1rem; max-width: none; }
 }
 
-/* Crossing on very short screens */
+/* Pinned scenes on very short screens */
 @media (max-height: 520px) {
+  .mural-text { padding-top: 14px; }
+  .mural-text h2 { font-size: 2.2rem; }
+  .mural-text p { margin-top: 8px; max-width: none; font-size: 0.9rem; line-height: 1.35; }
+  .beat h2 { font-size: 2.8rem; }
+  .beat p { margin-top: 10px; }
   .crossing-text { padding-top: 14px; }
   .crossing-text h2 { font-size: 2.4rem; }
   .crossing-text ol { margin-top: 8px; }
