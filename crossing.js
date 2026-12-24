@@ -1,6 +1,6 @@
 /* The ferry crossing: a flight over the real islands that moves as you scroll.
 
-   images/crossing/ holds still views rendered in Blender from satellite and terrain data
+   images/ferry/ holds still views rendered in Blender from satellite and terrain data
    (wide/ for computers and tablets, tall/ for phones held upright). flight.json says where the
    camera and the ferry were in each one, and terrain.bin is the height of the land.
    With those, the graphics chip lays the two nearest views over the land and looks at them from
@@ -11,7 +11,7 @@
   const stage = section.querySelector('.crossing-stage'), canvas = section.querySelector('canvas'), text = section.querySelector('.crossing-text');
   const steps = [...section.querySelectorAll('.crossing-text li')], marks = [...section.querySelectorAll('.mark')];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const DIR = 'images/crossing/', EVERY = 2;            // use every 2nd view; the rest are worked out
+  const DIR = 'images/ferry/', EVERY = 2;            // use every 2nd view; the rest are worked out
   if (still) section.classList.add('is-still');
 
   let data = null, land = null, set = null, name = '', keys = [], gl = null, G = null, ctx = null;

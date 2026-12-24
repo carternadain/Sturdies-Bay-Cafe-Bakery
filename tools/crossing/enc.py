@@ -3,7 +3,7 @@ import sys,os,glob,numpy as np
 from concurrent.futures import ThreadPoolExecutor as T
 from PIL import Image,ImageFilter
 import flight as f
-D=os.path.dirname(os.path.abspath(__file__)); O=sys.argv[1]; Q=int(sys.argv[2])
+D=os.path.dirname(os.path.abspath(__file__)); O=sys.argv[1]; Q=int(sys.argv[2]); SRC=sys.argv[3] if len(sys.argv)>3 else D
 def horizon(a,p):
     # the modelled sea stops 80 km out, short of the true horizon: fill that sliver with the haze either side of it
     H,W=a.shape[:2]; por='/P/' in p; s=f.shot(int(os.path.basename(p)[:-4])/(63 if por else 79),'',por); c=np.array(s['cam']); d=np.array(s['look'])-c; d/=np.linalg.norm(d); r=np.cross(d,[0,0,1]); r/=np.linalg.norm(r); u=np.cross(r,d); F=s['lens']/36*max(W,H)
@@ -25,4 +25,4 @@ def go(p):
     l=a.mean(2,keepdims=True); a=l+(a-l)*1.16                            # colour
     a=a*(1+(np.array([.07,.015,-.07])*np.clip(l*1.6,0,1)))               # warm the lights, leave the shadows cool
     Image.fromarray((np.clip(a,0,1)*255+.5).astype('uint8')).filter(ImageFilter.UnsharpMask(1.1,45,2)).save(o,quality=Q,method=6); return os.path.getsize(o)
-with T(3) as p: n=[x for x in p.map(go,sorted(glob.glob(D+'/L/*.png')+glob.glob(D+'/P/*.png'))) if x]; print(len(n),'frames',round(sum(n)/1e6,2),'MB')
+with T(3) as p: n=[x for x in p.map(go,sorted(glob.glob(SRC+'/L/*.png')+glob.glob(SRC+'/P/*.png'))) if x]; print(len(n),'frames',round(sum(n)/1e6,2),'MB')

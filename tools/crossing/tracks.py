@@ -8,7 +8,7 @@ r=((5427000-(N1-np.arange(NY)*ST))/10).astype(int); c=((E0+np.arange(NX)*ST-4580
 h=I.uniform_filter(z,5)[np.ix_(r,c)]; print('highest',h.max()); np.clip(np.round(h/2),0,255).astype(np.uint8).tofile(O+'/terrain.bin')
 out=dict(terrain=dict(x=E0-OE,y=N1-ON,step=ST,nx=NX,ny=NY,unit=2),places={k:[e-OE,n-ON,round(float(z[int((5427000-n)/10),int((e-458000)/10)]))] for k,(e,n) in dict(galiano=(475300,5413300),mayne=(478900,5411900),bakery=(476640,5414030)).items()})
 out['places']['pass']=[476200-OE,5411800-ON,0]
-for nm,por,n,w,hh in (('wide',False,80,1280,720),('tall',True,64,576,1024)):
+for nm,por,n,w,hh in (('wide',False,80,1600,900),('tall',True,64,720,1280)):
     v=[]
     for i in range(n):
         s=f.shot(i/(n-1),'',por); a=s['cam']; l=s['look']; q=s['ferry']
