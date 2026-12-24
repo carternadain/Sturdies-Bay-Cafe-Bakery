@@ -2,6 +2,7 @@
 .vercel
 __pycache__/
 tools/reel/out/
-tools/reel/J-*.json
+tools/reel/[JP]-*.json
 tools/reel/tex/
 tools/reel/beans.npy
+tools/reel/where/

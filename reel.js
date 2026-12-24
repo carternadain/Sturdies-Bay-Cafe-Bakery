@@ -1,9 +1,9 @@
 /* The pinned product shots (coffee, sandwich, whales): rendered pictures that play as you scroll.
 
    Each <section class="reel" data-reel="name"> has a folder in images/reel/ with one picture per
-   step, info.json, and motion.webp: small maps of how far each spot moves between one picture and
-   the next. The graphics chip uses those to slide the two nearest pictures into line, so the
-   movement is continuous. Without WebGL it shows the nearest picture; with reduced motion, one still. */
+   step, info.json, and motion.webp: small maps of where each spot was in the picture before (top half)
+   and will be in the one after (bottom half). The graphics chip uses those to slide the two nearest
+   pictures into line, so the movement is continuous. Without WebGL it shows the nearest picture; with reduced motion, one still. */
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const upright = matchMedia('(max-aspect-ratio: 1/1)');
@@ -11,11 +11,16 @@
   const VERT = `attribute vec2 p; varying vec2 v; void main() { v = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
   const FRAG = `precision highp float;
     varying vec2 v; uniform sampler2D a, b, motion; uniform float t; uniform vec4 fit, cell; uniform vec2 reach, half_;
+    float inside(vec2 p) { vec2 e = min(p, 1. - p); return clamp(min(e.x, e.y) * 50. + .5, .001, 1.); }
     void main() {
       vec2 q = fit.xy + vec2(v.x, 1. - v.y) * fit.zw;
       if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) { gl_FragColor = vec4(0); return; }
-      vec2 m = (texture2D(motion, cell.xy + clamp(q, half_, 1. - half_) * cell.zw).rg * 255. - 128.) / 127. * reach;
-      gl_FragColor = mix(texture2D(a, q - t * m), texture2D(b, q + (1. - t) * m), t);
+      // where this spot was in the picture before (A) and will be in the one after (B); .b is 0 where it is hidden there
+      vec2 c = cell.xy + clamp(q, half_, 1. - half_) * cell.zw;
+      vec3 A = texture2D(motion, c).rgb, B = texture2D(motion, c + vec2(0, .5)).rgb;
+      vec2 pa = q + (A.rg * 255. - 128.) / 127. * reach * 2. * t, pb = q + (B.rg * 255. - 128.) / 127. * reach * 2. * (1. - t);
+      float u = min(1., min(t, 1. - t) * 8.), wa = (1. - t) * mix(1., (A.b + .005) * inside(pa), u), wb = t * mix(1., (B.b + .005) * inside(pb), u);
+      gl_FragColor = (texture2D(a, pa) * wa + texture2D(b, pb) * wb) / (wa + wb);
     }`;
 
   document.querySelectorAll('.reel').forEach(section => {
@@ -118,8 +123,8 @@
         if (sa < 0) { sa = sb === 0 ? 1 : 0; put(sa, ready.get(A)); held[sa] = A; }
         if (A === B) sb = sa; else if (sb < 0) { sb = 1 - sa; put(sb, ready.get(B)); held[sb] = B; }
         gl.uniform1i(u.a, sa); gl.uniform1i(u.b, sb); gl.uniform1f(u.t, mix); gl.uniform4f(u.fit, ...F);
-        gl.uniform4f(u.cell, (A % info.cols) / info.cols, Math.floor(A / info.cols) / info.rows, 1 / info.cols, 1 / info.rows);
-        const on = A === B ? 0 : 1; gl.uniform2f(u.reach, on * info.range / info.w, on * info.range / info.h); gl.uniform2f(u.half_, .5 / info.tw, .5 / info.th);
+        gl.uniform4f(u.cell, (A % info.cols) / info.cols, Math.floor(A / info.cols) / info.rows / 2, 1 / info.cols, .5 / info.rows);
+        const far = A === B ? 0 : info.range[A]; gl.uniform2f(u.reach, far / info.w, far / info.h); gl.uniform2f(u.half_, .5 / info.tw, .5 / info.th);
         gl.viewport(0, 0, cw, ch); gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
       canvas.classList.add('ready');
