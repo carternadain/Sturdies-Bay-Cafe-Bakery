@@ -249,18 +249,23 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .beat h2 { font-size: clamp(3.2rem, 6.6vw, 6.8rem); }
 .beat p { margin-top: 20px; max-width: 17em; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
 
-/* The menu: pinned, with photos on one side and the lists on the other. It fades in over the milk (white into paper);
-   then the lists scroll by at normal speed while each photo rises over the last. --v is how far it has scrolled, in vh (0 to 315);
+/* The menu: pinned, with photos on one side and the lists on the other. The coffee melts fully into paper first (by 34),
+   then the lists scroll by at normal speed while each photo washes in over the last with a soft edge. --v is how far it has scrolled, in vh (0 to 315);
    list number --i is centred at 75 + 100 * --i. From 271 the last photo melts into the paper from the bottom up,
    so it is gone before the bay scrolls in below. */
 .menu { height: 415vh; margin-top: -150vh; scroll-margin-top: -76vh; }
 .menu-stage { --v: calc(var(--p, 0.2) * 315); --melt: clamp(0, (var(--v) - 271) / 43, 1); }
-.menu-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--v) / 45); will-change: opacity; }
+.menu-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--v) / 34); will-change: opacity; }
 .menu-photos { position: absolute; inset: 0 0 0 calc(var(--rail) + (100% - var(--rail)) * 0.47); overflow: hidden; }
 .menu-photos::after { content: ""; position: absolute; inset: 100% 0 auto; height: 165%; background: linear-gradient(rgb(251 251 247 / 0), rgb(251 251 247 / 0.24) 11%, rgb(251 251 247 / 0.76) 26%, var(--paper) 37%); transform: translateY(calc(var(--melt) * -98%)); will-change: transform; }
-.menu-photo { position: absolute; inset: 0; overflow: hidden; --r: clamp(0, (var(--v) - 8 - 88 * var(--i) - 12 * min(var(--i), 1)) / 66, 1); clip-path: inset(calc((1 - var(--r)) * 100%) 0 0); will-change: clip-path; }
-.menu-photo img { width: 100%; height: 112%; object-fit: cover; transform: translateY(calc((1 - var(--r)) * 9% - 10.7% * clamp(0, (var(--v) - 74 - 100 * var(--i)) / 100, 1))); will-change: transform; }
-.menu-text { position: absolute; inset: 0 calc((100% - var(--rail)) * 0.53) 0 var(--rail); overflow: hidden; opacity: calc((var(--v) - 24) / 26); }
+/* each photo is a window with a soft top edge (--s, a share of its height) that slides up while the picture inside stays put:
+   only transforms change, so nothing is redrawn while scrolling. flow.js sets how far in it is (--r) */
+.menu-photo { --s: 0.2; --r: 1; position: absolute; inset: 0 0 auto; height: calc((1 + var(--s)) * 100%); overflow: hidden; --edge: linear-gradient(transparent, #000 calc(var(--s) / (1 + var(--s)) * 100%)); -webkit-mask-image: var(--edge); mask-image: var(--edge); transform: translateY(calc((1 / (1 + var(--s)) - var(--r)) * 100%)); will-change: transform; }
+.menu-photo:first-child { --s: 0.45; }
+.menu-photo.settled { -webkit-mask-image: none; mask-image: none; }
+.menu-photo.unseen { visibility: hidden; }
+.menu-photo img { width: 100%; height: calc(112% / (1 + var(--s))); object-fit: cover; transform: translateY(calc(((1 + var(--s)) * var(--r) - 1) / 1.12 * 100% - 10.7% * clamp(0, (var(--v) - 74 - 100 * var(--i)) / 100, 1))) scale(calc(1.06 - var(--r) * 0.06)); will-change: transform; }
+.menu-text { position: absolute; inset: 0 calc((100% - var(--rail)) * 0.53) 0 var(--rail); overflow: hidden; opacity: calc((var(--v) - 34) / 22); }
 .menu-roll { height: 100%; transform: translateY(calc((75 - var(--v)) * 1%)); will-change: transform; }
 .menu-group { height: 100%; display: grid; align-content: center; padding-inline: var(--gutter); }
 .menu-group h2 { font-size: clamp(3.4rem, min(7.4vw, 13vh), 8.5rem); margin-bottom: 0.26em; }
@@ -288,7 +293,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .is-still .menu-stage { position: relative; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding-left: var(--rail); }
 .is-still .menu-stage::before, .is-still .menu-photos::after { display: none; }
 .is-still .menu-photos, .is-still .menu-text, .is-still .menu-roll { display: contents; }
-.is-still .menu-photo { position: relative; grid-area: calc(var(--i) + 1) / 2; height: 86vh; clip-path: none; }
+.is-still .menu-photo { position: relative; grid-area: calc(var(--i) + 1) / 2; height: 86vh; -webkit-mask-image: none; mask-image: none; transform: none; }
 .is-still .menu-photo img { height: 100%; transform: none; }
 .is-still .menu-group { grid-area: calc(var(--i) + 1) / 1; height: auto; }
 .mural.is-still { margin-top: var(--space); scroll-margin-top: 0; }

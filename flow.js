@@ -4,6 +4,7 @@
 
    data-dark="a,b"  the part of the scene (in --p) that is dark behind the menu
    data-clear="p"   from this point the phone's top bar goes see-through (before it, text is still sliding under)
+   data-in="a,b"    a menu photo slides in between these points (in the menu's --v, 0 to 315, see styles.css)
    data-join="k"    the scene pins on top of the one before and fades in over the first 1/k of its scroll */
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = x => Math.min(1, Math.max(0, x));
@@ -20,6 +21,15 @@
     if (now === here) return; here = now;
     parts.forEach(p => p.link && (p === now ? p.link.setAttribute('aria-current', 'true') : p.link.removeAttribute('aria-current')));
   }
+  /* Menu photos: only the one sliding in needs its soft edge, and one that is out of sight is not drawn at all. */
+  const photos = still ? [] : [...document.querySelectorAll('.menu-photo')].map(el => ({ el, span: el.dataset.in.split(',').map(Number) }));
+  function show(v) {
+    const shown = photos.map(({ span: [a, b] }) => clamp((v - a) / (b - a)));
+    photos.forEach(({ el }, i) => {
+      el.style.setProperty('--r', shown[i].toFixed(4));
+      el.classList.toggle('settled', shown[i] === 1); el.classList.toggle('unseen', shown[i] === 0 || shown[i + 1] === 1);
+    });
+  }
   let running = false, last = 0;
   function tick(now) {
     const dt = Math.min(60, now - (last || now - 16)), vh = innerHeight; last = now;
@@ -30,7 +40,7 @@
       if (r.bottom < -vh || r.top > 2 * vh || was < 0 || Math.abs(goal - was) > .35) s.at = goal;
       else s.at += (goal - s.at) * (1 - Math.exp(-dt / 70));
       if (Math.abs(goal - s.at) < 2e-4) s.at = goal; else moving = true;
-      if (s.at !== was) { s.el.style.setProperty('--p', s.at.toFixed(4)); if (s.under) s.stage.classList.toggle('covered', s.at === 1); }
+      if (s.at !== was) { if (s.el.id === 'menu') show(s.at * 315); s.el.style.setProperty('--p', s.at.toFixed(4)); if (s.under) s.stage.classList.toggle('covered', s.at === 1); }
       const shown = s.at * s.join >= (s.join ? .5 : 0), inDark = still ? s.dark[0] < 1 : s.at >= s.dark[0] && s.at <= s.dark[1];
       if (r.top <= vh * .8 && r.bottom >= vh && shown) low = inDark && !(s.el.id === 'crossing' && s.at > .9);
       if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still ? s.clear <= 1 : s.at >= s.clear || s.at * s.join > 0 && s.at * s.join < 1; dark = inDark; }
