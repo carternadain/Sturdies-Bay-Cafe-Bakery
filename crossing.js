@@ -15,7 +15,7 @@
   if (still) section.classList.add('is-still');
 
   let data = null, land = null, set = null, name = '', keys = [], gl = null, G = null, ctx = null;
-  let near = false, running = false, quality = 1, slow = 0, at = -1, last = 0, cw = 0, ch = 0, top = 0, floor = 0, dirty = true, caption = -1, was0 = 0;
+  let near = false, running = false, quality = 1, slow = 0, at = -1, last = 0, cw = 0, ch = 0, top = 0, floor = 0, edge = 12, dirty = true, caption = -1, was0 = 0;
 
   /* ---------- Drawing ---------- */
   const COMMON = `#version 300 es
@@ -106,7 +106,7 @@
     for (const m of marks) {
       const P = data.places[m.dataset.at], q = [P[0] - now.eye[0], P[1] - now.eye[1], P[2] - now.eye[2]], dot = c => q[0] * c[0] + q[1] * c[1] + q[2] * c[2], d = dot(now.fwd);
       const x = (.5 + now.f[0] * dot(now.right) / d / crop[0]) * cw, y = (.5 - now.f[1] * dot(now.up) / d / crop[1]) * ch, s = f / (set.frames.length - 1);
-      const on = d > 0 && s >= m.from && s <= m.to && x > 12 && x + m.w < cw - 8 && y - m.h > floor && y < ch - 12;
+      const on = d > 0 && s >= m.from && s <= m.to && x > edge && x + m.w < cw - 8 && y - m.h > floor && y < ch - 12;
       if (on) m.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       if (on !== m.on) m.classList.toggle('on', m.on = on);
     }
@@ -144,6 +144,7 @@
   /* ---------- Scrolling ---------- */
   function measure() {
     cw = canvas.clientWidth; ch = canvas.clientHeight; top = parseFloat(getComputedStyle(stage).top) || 0;
+    edge = 12 + (parseFloat(getComputedStyle(section).getPropertyValue('--rail')) || 0);
     floor = text.offsetTop + text.offsetHeight + 6;
     for (const m of marks) { m.w = m.offsetWidth; m.h = m.offsetHeight; [m.from, m.to] = m.dataset.show.split(',').map(Number); }
     if (!set) return;

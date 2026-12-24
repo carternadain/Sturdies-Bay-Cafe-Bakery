@@ -22,7 +22,9 @@
     const stage = section.querySelector('.reel-stage'), canvas = section.querySelector('canvas');
     const beats = [...section.querySelectorAll('[data-show]')].map(el => ({ el, r: el.dataset.show.split(',').map(Number) }));
     const contain = section.dataset.fit === 'contain', rest = +(section.dataset.still || 1);
-    const END = +(section.dataset.end || 1);             // the last picture is reached here, then holds
+    // data-path says which picture belongs to which point of the scroll: "scroll:picture, ...", both 0 to 1
+    const path = (section.dataset.path || '0:0,1:1').split(',').map(k => k.split(':').map(Number));
+    const along = p => { let k = 0; while (k < path.length - 2 && p > path[k + 1][0]) k++; const [a, b] = [path[k], path[k + 1]]; return a[1] + (b[1] - a[1]) * clamp((p - a[0]) / (b[0] - a[0])); };
     if (still) section.classList.add('is-still');
 
     let dir = '', info = null, blobs = [], ready = new Map(), waiting = new Set(), gl = null, ctx = null, u = null, tex = null, held = [-1, -1];
@@ -43,7 +45,7 @@
         if (mine !== turn) return;
         info = I; if (!ctx) start(map); measure();
         // coarse to fine, nearest first, so there is something to show within a few files
-        const order = [], from = Math.round(clamp(at < 0 ? 0 : at) * (I.n - 1));
+        const order = [], from = Math.round(along(at < 0 ? 0 : at) * (I.n - 1));
         for (const k of [8, 4, 2, 1]) for (let i = 0; i < I.n; i++) if ((i % k === 0 || i === I.n - 1) && !order.includes(i)) order.push(i);
         order.sort((x, y) => (x === from ? -1 : y === from ? 1 : 0));
         await Promise.all(Array.from({ length: 6 }, async () => { while (order.length && mine === turn) await grab(order.shift(), mine); }));
@@ -98,7 +100,7 @@
     }
     function paint(p) {
       if (!info || !cw || (!u && !ctx)) return;
-      const f = clamp(p / END) * (info.n - 1), i = Math.min(info.n - 2, Math.floor(f)), t = f - i, here = Math.round(f);
+      const f = along(p) * (info.n - 1), i = Math.min(info.n - 2, Math.floor(f)), t = f - i, here = Math.round(f);
       for (const k of still ? [Math.round(rest * (info.n - 1))] : [i, i + 1, i + 2, i - 1, i + 3, i - 2]) if (k >= 0 && k < info.n) unpack(k);
       ready.forEach((pic, k) => { if (Math.abs(k - here) > 5 && ready.size > 8) { pic.close && pic.close(); ready.delete(k); } });
       let A = i, B = i + 1, mix = t;
@@ -131,7 +133,7 @@
       if (slow > 12 && quality > .5) { quality -= .2; slow = 0; measure(); }
       const was = at; at = at < 0 || Math.abs(goal - at) > .35 ? goal : at + (goal - at) * (1 - Math.exp(-dt / 70));
       if (Math.abs(goal - at) < 1e-4) at = goal;
-      if (at !== was || dirty) { dirty = false; paint(at); section.style.setProperty('--p', at.toFixed(4)); beats.forEach(b => b.el.classList.toggle('on', still || (at >= b.r[0] && at <= b.r[1]))); }
+      if (at !== was || dirty) { dirty = false; paint(at); beats.forEach(b => b.el.classList.toggle('on', still || (at >= b.r[0] && at <= b.r[1]))); }
       if (near && (at !== goal || dirty)) requestAnimationFrame(tick); else { running = false; last = 0; }
     }
     function wake() { if (near && !running) { running = true; requestAnimationFrame(tick); } }
