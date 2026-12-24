@@ -9,9 +9,17 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = x => Math.min(1, Math.max(0, x));
   const rail = document.querySelector('.rail');
   const scenes = [...document.querySelectorAll('.scene')].map(el => ({
-    el, stage: el.firstElementChild, at: -1, join: still ? 0 : +el.dataset.join || 0, clear: +(el.dataset.clear || 0), dark: (el.dataset.dark || '2,2').split(',').map(Number),
+    el, stage: el.querySelector('.reel-stage') || el.firstElementChild, at: -1, join: still ? 0 : +el.dataset.join || 0, clear: +(el.dataset.clear || 0), dark: (el.dataset.dark || '2,2').split(',').map(Number),
     under: !still && el.nextElementSibling?.dataset.join
   }));
+  /* The menu marks the section you are in: the last one to have reached the top part of the screen (and faded in). */
+  const parts = [...document.querySelectorAll('main > section')].map(el => ({ el, scene: scenes.find(s => s.el === el), link: rail.querySelector(`.rail-nav a[href="#${el.id === 'breakfast' ? 'menu' : el.id}"]`) }));
+  let here = null;
+  function mark(vh) {
+    const now = parts.filter(({ el, scene }) => el.getBoundingClientRect().top <= vh * .3 && !(scene && scene.join && scene.at * scene.join < .5)).pop();
+    if (now === here) return; here = now;
+    parts.forEach(p => p.link && (p === now ? p.link.setAttribute('aria-current', 'true') : p.link.removeAttribute('aria-current')));
+  }
   let running = false, last = 0;
   function tick(now) {
     const dt = Math.min(60, now - (last || now - 16)), vh = innerHeight; last = now;
@@ -27,7 +35,7 @@
       if (r.top <= vh * .8 && r.bottom >= vh && shown) low = inDark && !(s.el.id === 'crossing' && s.at > .9);
       if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still || s.at >= s.clear || s.at * s.join > 0 && s.at * s.join < 1; dark = inDark; }
     }
-    rail.classList.toggle('over', over); rail.classList.toggle('on-dark', dark); rail.classList.toggle('low-dark', low);
+    mark(vh); rail.classList.toggle('over', over); rail.classList.toggle('on-dark', dark); rail.classList.toggle('low-dark', low);
     if (moving) requestAnimationFrame(tick); else { running = false; last = 0; }
   }
   const wake = () => { if (!running) { running = true; requestAnimationFrame(tick); } };

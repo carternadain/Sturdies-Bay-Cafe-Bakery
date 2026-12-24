@@ -110,64 +110,73 @@
       </div>
     </section>
 
-    <!-- Breakfast: the sandwich comes apart as you scroll (reel.js) -->
-    <section class="reel scene stack" id="breakfast" data-reel="egg-sandwich" data-fit="contain" data-still=".9" data-path="0:0,.2:0,.62:.92,.74:1,1:0" data-join="5.2" data-clear="2" aria-label="Breakfast">
+    <!-- Breakfast, then the rest of the menu: the sandwich comes apart, closes and moves aside for its list, and the
+         counter slides on to the coffee and the baking. One pinned scene; styles.css (.stack) has the timing. -->
+    <section class="reel scene stack is-still" id="breakfast" data-join="12.8" data-clear="2" aria-label="Menu">
+      <span class="stop" id="menu"></span><span class="stop" id="menu-coffee"></span><span class="stop" id="menu-baking"></span>
       <div class="reel-stage">
-        <h2>Breakfast</h2>
-        <canvas aria-hidden="true"></canvas>
-        <noscript><img class="reel-still" src="images/reel/egg-sandwich/047.webp" alt=""></noscript>
-        <div class="stack-text">
-          <p data-show=".12,.4">Breakfast sandwiches are most of what we make.</p>
-          <p data-show=".48,.84">There’s a simple lunch too. Ask what’s in today.</p>
+        <div class="counter">
+          <div class="plate" style="--i: 0">
+            <h2>Breakfast</h2>
+            <canvas aria-hidden="true" data-reel="egg-sandwich" data-fit="contain" data-still="0" data-path="0:0,.078:0,.219:.92,.258:1,.352:0,1:0"></canvas>
+            <noscript><img class="reel-still" src="images/reel/egg-sandwich/000.webp" alt=""></noscript>
+            <p class="plate-lead" data-show=".05,.26">Breakfast sandwiches are most of what we make.</p>
+            <div class="plate-list">
+              <ul>
+                <li>Breakfast sandwiches</li>
+                <li>Lunch <small>simple, ask what’s on</small></li>
+              </ul>
+              <p>Wondering what’s in today? Call <a href="tel:+12505390094">(250) 539-0094</a>.</p>
+            </div>
+          </div>
+          <div class="plate" style="--i: 1">
+            <h2>Coffee</h2>
+            <div class="plate-shot">
+              <canvas aria-hidden="true" data-reel="cup" data-fit="contain" data-still=".6" data-path=".44:0,.69:1"></canvas>
+              <noscript><img class="reel-still" src="images/reel/cup/012.webp" alt=""></noscript>
+            </div>
+            <div class="plate-list">
+              <ul>
+                <li>Drip coffee <small>2% Jazz, Victoria BC</small></li>
+                <li>Espresso</li>
+                <li>Americano</li>
+                <li>Latte <small>oat or dairy</small></li>
+                <li>Cappuccino</li>
+                <li>Hot chocolate</li>
+                <li>Loose-leaf tea</li>
+                <li>Cold drinks</li>
+              </ul>
+            </div>
+          </div>
+          <div class="plate" style="--i: 2">
+            <h2>Baking</h2>
+            <div class="plate-shot">
+              <canvas aria-hidden="true" data-reel="cinnamon-bun" data-fit="contain" data-still=".6" data-path=".66:0,.93:1"></canvas>
+              <noscript><img class="reel-still" src="images/reel/cinnamon-bun/012.webp" alt=""></noscript>
+            </div>
+            <div class="plate-list">
+              <ul>
+                <li>Cinnamon buns</li>
+                <li>Scones <small>sweet &amp; savoury</small></li>
+                <li>Apple hand pies</li>
+                <li>Muffins</li>
+                <li>Cookies</li>
+                <li>Squares &amp; bars</li>
+              </ul>
+              <p>It all comes over on the boat. Ask what’s in today.</p>
+            </div>
+          </div>
         </div>
+        <nav class="plate-tabs" aria-label="Menu sections">
+          <a href="#menu">Breakfast</a><a href="#menu-coffee">Coffee</a><a href="#menu-baking">Baking</a>
+        </nav>
       </div>
     </section>
-
-    <!-- Menu -->
-    <section class="menu wrap" id="menu">
-      <header class="section-head">
-        <h2>Menu</h2>
-        <p>What's on the counter depends on what came in on the boat. Ask what's in today.</p>
-      </header>
-
-      <div class="menu-grid">
-        <div class="menu-group">
-          <h3>Breakfast &amp; lunch</h3>
-          <ul>
-            <li>Breakfast sandwiches</li>
-            <li>Lunch <small>simple, ask what's on</small></li>
-          </ul>
-          <p class="group-note">Wondering what's in today? Call <a href="tel:+12505390094">(250) 539-0094</a>.</p>
-        </div>
-        <div class="menu-group">
-          <h3>Espresso bar</h3>
-          <ul>
-            <li>Drip coffee <small>2% Jazz, Victoria BC</small></li>
-            <li>Espresso</li>
-            <li>Americano</li>
-            <li>Latte <small>oat or dairy</small></li>
-            <li>Cappuccino</li>
-            <li>Hot chocolate</li>
-            <li>Loose-leaf tea</li>
-            <li>Cold drinks</li>
-          </ul>
-        </div>
-        <div class="menu-group">
-          <h3>Baking</h3>
-          <ul>
-            <li>Cinnamon buns <small class="mark">most asked for</small></li>
-            <li>Scones <small>sweet &amp; savoury</small></li>
-            <li>Apple hand pies</li>
-            <li>Muffins</li>
-            <li>Cookies</li>
-            <li>Squares &amp; bars</li>
-          </ul>
-        </div>
-      </div>
-    </section>
+    <!-- without scripts, or with reduced motion, the menu is simply laid out down the page -->
+    <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.getElementById('breakfast').classList.remove('is-still');</script>
 
     <!-- Mural -->
-    <section class="reel scene mural" id="mural" data-reel="jpod" data-tall data-still=".5" aria-labelledby="mural-title">
+    <section class="reel scene mural" id="mural" data-reel="jpod" data-tall data-still=".5" data-path="0:0,.1:0,1:1" data-join="5.2" aria-labelledby="mural-title">
       <div class="reel-stage">
         <canvas aria-hidden="true"></canvas>
         <noscript><img class="reel-still" src="images/reel/jpod/020.webp" alt=""></noscript>
@@ -346,22 +355,6 @@
       if (!CSS.supports('animation-timeline: view()') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
       const words = text.textContent.trim().split(/\s+/);
       text.innerHTML = words.map((w, i) => '<span style="--i:' + (i / words.length).toFixed(3) + '">' + w + '</span>').join(' ');
-    })();
-
-    /* Highlight the current section in the side menu */
-    (function () {
-      const links = [...document.querySelectorAll('.rail-nav a')];
-      const io = new IntersectionObserver(entries => {
-        entries.forEach(e => {
-          if (!e.isIntersecting) return;
-          const id = { breakfast: 'menu' }[e.target.id] || e.target.id; // breakfast belongs to the menu
-          links.forEach(a => {
-            if (id && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
-            else a.removeAttribute('aria-current');
-          });
-        });
-      }, { rootMargin: '-28% 0px -70% 0px' });
-      document.querySelectorAll('main > section').forEach(el => io.observe(el));
     })();
 
     /* Generated nautical chart of the bay: land (buff), shallow water (blue),

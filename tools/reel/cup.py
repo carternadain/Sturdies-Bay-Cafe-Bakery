@@ -2,8 +2,8 @@
 from kit import *
 rng=np.random.default_rng(5); TX=HERE+'/tex/'
 def ceramic():
-    m=M('ceramic'); c=m.mix(m.noise(1.3,3),(.86,.845,.81),(.88,.865,.83))
-    return m.surf(c,.16,m.bump(m.noise(1.4,3),.03,.22,m.bump(m.noise(45,3),.0015,.25)),sss=.12,sssr=(1,.8,.6),sscale=.06,coat=.5,coatr=.06)
+    m=M('ceramic'); bv=m.N('ShaderNodeBevel',samples=6,i={'Radius':.085}); c=m.mix(m.noise(1.3,3),(.86,.845,.81),(.88,.865,.83))
+    return m.surf(c,.16,m.bump(m.noise(1.4,3),.03,.22,m.bump(m.noise(45,3),.0015,.25,bv.outputs[0])),sss=.12,sssr=(1,.8,.6),sscale=.06,coat=.5,coatr=.06)
 CE=ceramic()
 def smooth(pts,n=70):   # Catmull-Rom through the profile
     P=[Vector((*p,0)) for p in pts]; P=[P[0]*2-P[1]]+P+[P[-1]*2-P[-2]]; o=[]; k=len(P)-3
@@ -13,16 +13,17 @@ def smooth(pts,n=70):   # Catmull-Rom through the profile
 out=[(0,.10),(.55,.10),(.78,.06),(.84,.0),(.93,.03),(1.0,.14),(1.30,.50),(1.55,1.05),(1.66,1.62),(1.70,1.98)]; inn=[(1.70,1.98),(1.675,2.03),(1.63,1.99),(1.57,1.62),(1.45,1.08),(1.18,.55),(.75,.27),(0,.22)]
 cup=lathe('cup',smooth(out,80)+smooth(inn,70)[1:],128,[CE]); cup.location.z=0
 # handle: a flattened tube along a curve
-path=[Vector(p) for p in ((1.635,0,1.60),(2.02,0,1.74),(2.38,0,1.62),(2.42,0,1.20),(2.10,0,.82),(1.60,0,.66),(1.30,0,.60))]
+path=[Vector(p) for p in ((1.50,0,1.58),(1.98,0,1.70),(2.36,0,1.62),(2.44,0,1.24),(2.20,0,.93),(1.78,0,.86),(1.30,0,.93))]
 def cr(P,u):
     k=len(P)-1; i=min(int(u*k),k-1); t=u*k-i; g=lambda j:P[max(0,min(k,j))]; a,b,c,d=g(i-1),g(i),g(i+1),g(i+2); return .5*((2*b)+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)
 v=[];f=[];n=60;q=24
 for i in range(n+1):
-    u=i/n; p=cr(path,u); d=(cr(path,min(1,u+.01))-cr(path,max(0,u-.01))).normalized(); s=Vector((0,1,0)); t=d.cross(s); fl=1+.55*(abs(2*u-1)**5)
+    u=i/n; p=cr(path,u); d=(cr(path,min(1,u+.01))-cr(path,max(0,u-.01))).normalized(); s=Vector((0,1,0)); t=d.cross(s); fl=1+.42*(abs(2*u-1)**5)
     for j in range(q): a=2*math.pi*j/q; v.append(p+s*math.cos(a)*.19*fl+t*math.sin(a)*.105*fl)
 for i in range(n):
     for j in range(q): f.append((i*q+j,i*q+(j+1)%q,(i+1)*q+(j+1)%q,(i+1)*q+j))
-h=obj('handle',v,f,[CE]); 
+h=obj('handle',v,f,[CE])
+
 
 def img(m,f,vec,ext='EXTEND'): n=m.N('ShaderNodeTexImage',image=bpy.data.images.load(TX+f,check_existing=True),interpolation='Cubic',extension=ext); m.L(vec,n.inputs[0]); return n.outputs[0]
 def lum(m,c): n=m.N('ShaderNodeRGBToBW'); m.L(c,n.inputs[0]); return n.outputs[0]
@@ -68,6 +69,27 @@ e=mk(t,'ShaderNodeTexEnvironment',{}); import glob; e.image=bpy.data.images.load
 for dx,dy in ((-1,-1),(1,-1),(-1,1),(1,1)):      # four panes
     c=Vector((-7.6,-1.2,6.4)); d=(Vector((0,-.4,.8))-c).normalized(); s=d.cross(Vector((0,0,1))).normalized(); u=s.cross(d); light(c+s*dx*1.05+u*dy*1.35,Vector((0,-.4,.8))+s*dx*1.05+u*dy*1.35,1.9,A.get('key',330),(1,.90,.78),2.5)
 light((7,-5,3),(0,0,1),5,A.get('fill',150),(.72,.86,1))
+LAYER=A.get('layer','all'); CUPS=[cup,h,cf]      # 'beans': cup unseen but still shading them; 'cup': see-through picture, beans in front cut out of it; 'plate': the cup alone
+if LAYER=='beans':
+    for o in CUPS: o.visible_camera=False
+elif LAYER in ('cup','plate'):
+    for o in S.objects:
+        if o.type=='MESH' and o not in CUPS:
+            if LAYER=='cup': o.is_holdout=True
+            else: o.hide_render=True
+if LAYER=='plate':      # for the menu: on a saucer, in the same bright light as the sandwich and the bun
+    gz=M('glaze'); sp=gz.ramp(gz.vor(26),[(.0,1.),(.10,0.)]); gc=gz.mix(gz.noise(2.2,5),(.020,.070,.105),(.040,.115,.155)); gz.surf(gz.mix(gz.math('MULTIPLY',sp,.35),gc,(.30,.36,.36)),.24,gz.bump(gz.noise(2.0,3),.03,.25),coat=.6,coatr=.08)
+    sc=lathe('saucer',smooth([(0,.05),(.9,.05),(1.02,-.02),(1.12,.05),(1.6,.15),(2.10,.36),(2.32,.47),(2.38,.52),(2.32,.535),(2.05,.43),(1.6,.24),(1.05,.15),(.98,.10),(0,.10)],150),160,[gz.m]); sc.location.z=-.09
+    for l in [x for x in S.objects if x.type=='LIGHT']: l.hide_render=True
+    k.inputs[1].default_value=A.get('env',.42)
+    light((-4.5,-5.5,6),(0,0,1.2),2.6,A.get('key',250),(1,.97,.93)); light((3,7,5),(0,0,1.5),4,90,(1,.98,.95)); light((0,-8,-1.5),(0,0,.8),5,30,(1,.97,.93))
 if __name__=='__main__':
-    print('beans',n); setup(A['size'],A['spp'],ev=A.get('ev',0),noise=A.get('noise',.05))
-    for s in A['shots']: aim(s['cam'],s['look'],s.get('lens',70),s.get('f'),s.get('focus'),s.get('roll',0)); cam.shift_x,cam.shift_y=s.get('shift',(0,0)); shoot(s['out'])
+    print('beans',n); setup(A['size'],A['spp'],LAYER in ('cup','plate'),ev=A.get('ev',0),noise=A.get('noise',.05),**(dict(look='None') if LAYER=='plate' else {}))
+    if LAYER=='plate': S.view_settings.view_transform='Khronos PBR Neutral'
+    for s in A['shots']:
+        aim(s['cam'],s['look'],s.get('lens',70),s.get('f'),s.get('focus'),s.get('roll',0)); cam.shift_x,cam.shift_y=s.get('shift',(0,0))
+        if s.get('near') is not None:      # only the part of the picture around the cup
+            from bpy_extras.object_utils import world_to_camera_view as wv
+            bpy.context.view_layer.update(); q=np.array([wv(S,co,o.matrix_world@v.co) for o in (cup,h) for v in o.data.vertices]); q=q[q[:,2]>.05]; m=s['near']; W,H=A['size']; r=S.render
+            x0,x1,y0,y1=q[:,0].min()-m/W,q[:,0].max()+m/W,q[:,1].min()-m/H,q[:,1].max()+m/H; r.use_border=True; r.border_min_x,r.border_max_x,r.border_min_y,r.border_max_y=[min(1,max(0,x)) for x in (x0,x1,y0,y1)]
+        shoot(s['out'])
