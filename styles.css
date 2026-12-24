@@ -310,6 +310,9 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .mural.is-still .reel-stage::after { display: none; }
 .is-still .mural-text { opacity: 1; }
 .is-still canvas { transform: none !important; }
+/* no movement: the pictures simply fade out at their edges */
+.coffee.is-still .reel-stage, .is-still .crossing-stage { background: none; }
+.is-still:not(.stack) canvas, .coffee.is-still .reel-stage::after, .is-still .crossing-stage::after { -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
 .coffee.is-still .reel-text { align-content: center; gap: 28px; }
 .coffee.is-still .beat { grid-area: auto; }
 .coffee.is-still .beat h2 { font-size: 2.6rem; }
@@ -342,7 +345,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .crossing.is-still { height: auto; margin-top: 0; }
 .is-still .crossing-stage { position: relative; height: min(900px, 100vh); opacity: 1; }
 .is-still .crossing-out { display: none; }
-.is-still .crossing-text { opacity: 1; }
+.is-still .crossing-text { opacity: 1; padding-top: 22vh; }
+.is-still .crossing-credit { bottom: 22%; }
 .is-still .crossing-text ol { gap: 6px; }
 .is-still .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; }
 
@@ -406,6 +410,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   }
   .rail.over { background: rgb(251 251 247 / 0); }
   .hero-sea::after { width: 100%; height: 110px; background: linear-gradient(rgb(251 251 247 / 0.9) 45%, rgb(251 251 247 / 0)); }
+  .stack h2 { top: max(9%, 62px); }
   .mural-text, .crossing-text { padding-top: calc(60px + clamp(14px, 3vh, 36px)); }
   .rail-logo br { display: none; }
   .rail-logo { align-items: center; font-size: 1.05rem; }
@@ -447,7 +452,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .mark.is-light { top: -64px; height: 64px; }
   .mural-text h2 { font-size: min(3.2rem, 14vw); }
   .mural-text p { margin-top: 12px; }
-  .stack canvas { inset: 12% 0 auto; height: 66%; }
+  .stack h2 { top: max(9%, 84px); }
+  .stack canvas { inset: max(12%, 100px) 0 auto; height: 64%; }
   .menu { margin-top: -20vh; }
   .stack-text { bottom: calc(var(--bar) + 12px); }
   .crossing-credit { right: 0; left: 0; bottom: calc(var(--bar) - 4px); text-align: center; font-size: 0.68rem; }
@@ -470,15 +476,20 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 
 /* Pinned scenes on very short screens */
 @media (max-height: 520px) {
-  .mural-text { padding-top: 14px; }
+  .mural-text, .crossing-text { padding-top: 20px; }
   .mural-text h2 { font-size: 2.2rem; }
   .mural-text p { margin-top: 8px; max-width: none; font-size: 0.9rem; line-height: 1.35; }
   .beat h2 { font-size: 2.8rem; }
   .beat p { margin-top: 10px; }
-  .crossing-text { padding-top: 14px; }
   .crossing-text h2 { font-size: 2.4rem; }
   .crossing-text ol { margin-top: 8px; }
   .crossing-text li { font-size: 1.05rem; }
+}
+
+@media (max-height: 520px) and (max-width: 860px) {
+  .mural-text, .crossing-text { padding-top: 58px; }
+  .stack canvas { inset: 14% 0 auto; height: 72%; }
+  .stack-text { bottom: 14px; }
 }
 
 /* ---------- Scroll effects (browsers with scroll-driven animations) ----------
