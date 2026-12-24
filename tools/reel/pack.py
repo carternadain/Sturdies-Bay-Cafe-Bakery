@@ -37,7 +37,7 @@ def exactly(a,b):   # motion between frames a and b as seen from halfway
     m=spot(a+b); P,g=points(m); out=[]; gap=(np.abs(m['pos']).sum(2)<1e-6) if front else None; z=np.linalg.norm(P-m['mat'][:3,3],axis=2); near,pick=z.copy(),[x.copy() for x in np.mgrid[:z.shape[0],:z.shape[1]]]
     for dy in range(-3,4):          # near an edge, use the motion of whatever is in front, so outlines stay clean
         for dx in range(-3,4):
-            yy,xx=np.clip(np.mgrid[:z.shape[0],:z.shape[1]]+np.array([dy,dx])[:,None,None],0,np.array(z.shape)[:,None,None]-1); o=(z[yy,xx]<near)&(z[yy,xx]<z*.94); near=np.where(o,z[yy,xx],near); pick=[np.where(o,yy,pick[0]),np.where(o,xx,pick[1])]
+            yy,xx=np.clip(np.mgrid[:z.shape[0],:z.shape[1]]+np.array([dy,dx])[:,None,None],0,np.array(z.shape)[:,None,None]-1); o=(z[yy,xx]<near)&(z[yy,xx]<z*(.97 if front else .94)); near=np.where(o,z[yy,xx],near); pick=[np.where(o,yy,pick[0]),np.where(o,xx,pick[1])]
     for i in (a,b):
         c=spot(2*i); q=seen(c,P); Q,_=points(c); h,w=P.shape[:2]; at=cv2.remap(Q.astype(np.float32),q[...,0]*w/W-.5,q[...,1]*h/H-.5,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
         see=np.linalg.norm(at-P,axis=2)<.03*np.linalg.norm(P-c['mat'][:3,3],axis=2)+.02; inside=(q[...,0]>-W*.1)&(q[...,0]<W*1.1)&(q[...,1]>-H*.1)&(q[...,1]<H*1.1); d=np.clip((q-g).astype(np.float32),-2*W,2*W); d=d[pick[0],pick[1]]; e=lambda n:cv2.erode(see.astype(np.uint8),np.ones((n,n),np.uint8))>0; out.append([clean(d),see|~inside,np.where(z>100,e(13),e(3))|~inside,max(4.,float(np.abs(d[inside]).max())*1.03)])
@@ -45,8 +45,10 @@ def exactly(a,b):   # motion between frames a and b as seen from halfway
         lab=cv2.distanceTransformWithLabels(gap.astype(np.uint8),cv2.DIST_L2,5,labelType=cv2.DIST_LABEL_PIXEL)[1]; back=np.zeros(lab.max()+1,int); back[lab[~gap]]=np.flatnonzero(~gap); j=back[lab]
         out=[]
         for i in (a,b):
-            c=spot(2*i); q=seen(c,P); d=(q-g).astype(np.float32).reshape(-1,2)[j]; d=cv2.GaussianBlur(d,(0,0),1.5)*gap[...,None]+d*~gap[...,None]; Q,_=points(c); h,w=P.shape[:2]; at=cv2.remap(Q.astype(np.float32),q[...,0]*w/W-.5,q[...,1]*h/H-.5,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
-            see=(np.linalg.norm(at-P,axis=2)<.03*np.linalg.norm(P-c['mat'][:3,3],axis=2)+.05)|gap; d=np.clip(d,-2*W,2*W); out.append([clean(d),see,see,max(4.,float(np.abs(d[~gap]).max())*1.03)])
+            c=spot(2*i); q=seen(c,P); d=(q-g).astype(np.float32)[pick[0],pick[1]].reshape(-1,2)[j]; d=cv2.GaussianBlur(d,(0,0),1.5)*gap[...,None]+d*~gap[...,None]; Q,_=points(c); h,w=P.shape[:2]; off=np.full(z.shape,1e9)
+            for dy in (-1,0,1):      # the coffee sits just behind the lip, so this has to be strict; neighbours allow for steep walls
+                for dx in (-1,0,1): off=np.minimum(off,np.linalg.norm(cv2.remap(Q.astype(np.float32),q[...,0]*w/W-.5+dx,q[...,1]*h/H-.5+dy,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)-P,axis=2))
+            hid=(off>.006*np.linalg.norm(P-c['mat'][:3,3],axis=2)+.012)&~gap; see=~(cv2.dilate(hid.astype(np.uint8),np.ones((3,3),np.uint8))>0)|gap; d=np.clip(d,-2*W,2*W); out.append([clean(d),see,see,max(4.,float(np.abs(d[~gap]).max())*1.03)])
     (da,sa,ca,ra),(db,sb,cb,rb)=out; none=~(ca|cb); sa,sb=np.where(none,sa,ca),np.where(none,sb,cb); none=~(sa|sb)     # clearly visible wins; if neither is, barely visible will do
     return [(da,clean(sa|none),ra),(db,clean(sb|none),rb)]
 R=[]
@@ -60,9 +62,13 @@ rows=-(-len(maps)//C); sheet=np.zeros((2*rows*th,C*tw,3),np.uint8)
 for i,m in enumerate(maps):
     for j in (0,1): y,x=(i//C+j*rows)*th,i%C*tw; sheet[y:y+th,x:x+tw,:2]=np.clip(np.round(m[j][0]/R[i]*127+128),0,255); sheet[y:y+th,x:x+tw,2]=np.round(m[j][1]*255)
 Image.fromarray(sheet).save(f'{out}/motion.webp',lossless=True,method=6)
-for n,i in enumerate(use): Image.fromarray(im[i]).save(f'{out}/{n:03d}.webp',quality=q,method=6,alpha_quality=80)
+def box(a):         # a front layer is mostly empty: keep only the part with something in it, plus a clear edge
+    if not front: return 0,0,W,H
+    y,x=np.nonzero(a[...,3]>2); return max(0,int(x.min())-3)//2*2,max(0,int(y.min())-3)//2*2,min(W,int(x.max())+5),min(H,int(y.max())+5)
+boxes=[box(im[i]) for i in use]
+for n,i in enumerate(use): x0,y0,x1,y1=boxes[n]; Image.fromarray(im[i][y0:y1,x0:x1]).save(f'{out}/{n:03d}.webp',quality=q,method=6,alpha_quality=80)
 info=dict(n=len(use),w=W,h=H,range=[round(x,1) for x in R],tw=tw,th=th,cols=C,rows=rows); json.dump(info,open(f'{out}/info.json','w'))
-if front: main=os.path.dirname(out.rstrip('/'))+'/info.json'; I=json.load(open(main)); I['front']=info['range']; json.dump(I,open(main,'w')); os.remove(f'{out}/info.json')     # its movement goes in the folder's own info.json
+if front: main=os.path.dirname(out.rstrip('/'))+'/info.json'; I=json.load(open(main)); I['front']=info['range']; I['boxes']=[[round(x0/W,5),round(y0/H,5),round((x1-x0)/W,5),round((y1-y0)/H,5)] for x0,y0,x1,y1 in boxes]; json.dump(I,open(main,'w')); os.remove(f'{out}/info.json')     # its movement, and where each picture sits, go in the folder's own info.json
 print(name,info,'KB',round(sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out))/1024))
 def between(k,t,A,B):   # what the page's shader draws
     f=lambda j:cv2.resize(sheet[(k//C+j*rows)*th:(k//C+j*rows)*th+th,k%C*tw:k%C*tw+tw].astype(np.float32),(W,H)); a,b=f(0),f(1); u=min(1,min(t,1-t)*8); ins=lambda x,y:np.clip(np.minimum(np.minimum(x/W,1-x/W),np.minimum(y/H,1-y/H))*50+.5,1e-3,1)

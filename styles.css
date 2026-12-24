@@ -296,7 +296,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .plate-tabs::after { content: ""; position: absolute; left: 0; bottom: 0; width: 33.333%; height: 2px; background: var(--magenta); transform: translateX(calc(min(2, var(--t)) * 100%)); pointer-events: none; }
 
 /* Dusk over the bay fades in over the end of the counter, then goes to haze. The sky is pale, so the text is ink. */
-.mural { height: 385vh; margin-top: -155vh; --haze: #f6e9da; }
+.mural { height: 385vh; margin-top: -155vh; scroll-margin-top: -105vh; /* its link lands once the whales are in view */ pointer-events: none; /* it waits, unseen, over the counter's links */ --haze: #f6e9da; }
 .mural .reel-stage { opacity: calc(var(--p, 1) * 5.2); will-change: opacity; }
 .mural .reel-stage::before { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 60%; background: linear-gradient(rgb(251 251 247 / 0.7), rgb(251 251 247 / 0)); opacity: calc(1.5 - var(--p, 1) * 3.8); pointer-events: none; }
 .mural .reel-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--haze); opacity: calc((var(--p, 0) - 0.645) * 8.67); pointer-events: none; }
@@ -309,7 +309,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .is-still .reel-stage { position: relative; height: min(900px, 100vh); opacity: 1 !important; }
 .coffee.is-still { margin-top: var(--space); }
 .is-still .reel-stage::before { display: none; }
-.mural.is-still { margin-top: var(--space); }
+.mural.is-still { margin-top: var(--space); scroll-margin-top: 0; }
 .stack.is-still { margin-top: 0; }
 .stack.is-still .reel-stage { height: auto; overflow: clip; padding-left: 0; container-type: normal; }
 .stack.is-still .reel-stage::after, .stack.is-still .plate-tabs, .stack.is-still .plate-lead { display: none; }
