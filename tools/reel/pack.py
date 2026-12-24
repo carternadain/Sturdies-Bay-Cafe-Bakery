@@ -11,6 +11,8 @@ lift=(255*(1-(1-np.arange(256)/255)**1.24)*np.clip(np.arange(256)/60,.9,1)).roun
 im=[np.array(Image.open(f)) for f in F]; im=[lift[a] for a in im] if name.startswith('coffee') else im; use=list(range(0,len(F),step)); 
 if use[-1]!=len(F)-1: use.append(len(F)-1)
 H,W=im[0].shape[:2]; alpha=im[0].shape[2]==4
+for x in im if alpha else []:      # crumbs of lettuce floating free of everything else
+    n,lab,st,_=cv2.connectedComponentsWithStats((x[...,3]>8).astype(np.uint8)); x[np.isin(lab,[i for i in range(1,n) if st[i,4]<500])]=0
 def gray(a):   # for measuring movement: transparent pictures go over a flat blue so edges stand out
     a=a.astype(np.float32)
     if alpha: k=a[...,3:]/255; a=a[...,:3]*k+np.array([90,110,150.])*(1-k)
@@ -37,8 +39,9 @@ def exactly(a,b):   # motion between frames a and b as seen from halfway
             yy,xx=np.clip(np.mgrid[:z.shape[0],:z.shape[1]]+np.array([dy,dx])[:,None,None],0,np.array(z.shape)[:,None,None]-1); o=(z[yy,xx]<near)&(z[yy,xx]<z*.94); near=np.where(o,z[yy,xx],near); pick=[np.where(o,yy,pick[0]),np.where(o,xx,pick[1])]
     for i in (a,b):
         c=spot(2*i); q=seen(c,P); Q,_=points(c); h,w=P.shape[:2]; at=cv2.remap(Q.astype(np.float32),q[...,0]*w/W-.5,q[...,1]*h/H-.5,cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
-        see=np.linalg.norm(at-P,axis=2)<.03*np.linalg.norm(P-c['mat'][:3,3],axis=2)+.02; inside=(q[...,0]>-W*.1)&(q[...,0]<W*1.1)&(q[...,1]>-H*.1)&(q[...,1]<H*1.1); d=np.clip((q-g).astype(np.float32),-2*W,2*W); d,see=d[pick[0],pick[1]],see[pick[0],pick[1]]; out.append((clean(d),clean((see|~inside).astype(np.float32)),max(4.,float(np.abs(d[inside]).max())*1.03)))
-    return out
+        see=np.linalg.norm(at-P,axis=2)<.03*np.linalg.norm(P-c['mat'][:3,3],axis=2)+.02; inside=(q[...,0]>-W*.1)&(q[...,0]<W*1.1)&(q[...,1]>-H*.1)&(q[...,1]<H*1.1); d=np.clip((q-g).astype(np.float32),-2*W,2*W); d=d[pick[0],pick[1]]; e=lambda n:cv2.erode(see.astype(np.uint8),np.ones((n,n),np.uint8))>0; out.append([clean(d),see|~inside,np.where(z>100,e(13),e(3))|~inside,max(4.,float(np.abs(d[inside]).max())*1.03)])
+    (da,sa,ca,ra),(db,sb,cb,rb)=out; none=~(ca|cb); sa,sb=np.where(none,sa,ca),np.where(none,sb,cb); none=~(sa|sb)     # clearly visible wins; if neither is, barely visible will do
+    return [(da,clean(sa|none),ra),(db,clean(sb|none),rb)]
 R=[]
 for a,b in zip(use,use[1:]):
     if exact: e=exactly(a,b); maps.append(e); R.append(max(x[2] for x in e)); continue

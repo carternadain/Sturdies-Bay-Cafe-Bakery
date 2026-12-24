@@ -11,7 +11,7 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `flow.js` | Makes it one continuous journey: tells `styles.css` how far through each scene you are, so scenes melt into each other, and turns the menu light or dark to suit |
 | `reel.js` | The pinned coffee, breakfast and J pod scenes: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
 | `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json` |
-| `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`) and packing (`pack.py`). Not needed to run the site |
+| `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`), exact motion (`where.py`) and packing (`pack.py`). Not needed to run the site |
 | `crossing.js` | The ferry crossing: moves through the views in `images/crossing/` as you scroll, builds the in-between views on the graphics chip, and places the labels |
 | `images/crossing/` | The flight itself: `wide/` for computers, `tall/` for phones (every second frame), `flight.json` for camera and ferry positions, `terrain.bin` for land heights |
 | `tools/crossing/` | How the frames were made (Blender, satellite photo, terrain). Not needed to run the site |

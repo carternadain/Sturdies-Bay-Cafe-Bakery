@@ -25,7 +25,7 @@
       if (s.at !== was) { s.el.style.setProperty('--p', s.at.toFixed(4)); if (s.under) s.stage.classList.toggle('covered', s.at === 1); }
       const shown = s.at * s.join >= (s.join ? .5 : 0), inDark = still ? s.dark[0] < 1 : s.at >= s.dark[0] && s.at <= s.dark[1];
       if (r.top <= vh * .8 && r.bottom >= vh && shown) low = inDark && !(s.el.id === 'crossing' && s.at > .9);
-      if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still || s.at >= s.clear; dark = inDark; }
+      if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still || s.at >= s.clear || s.at * s.join > 0 && s.at * s.join < 1; dark = inDark; }
     }
     rail.classList.toggle('over', over); rail.classList.toggle('on-dark', dark); rail.classList.toggle('low-dark', low);
     if (moving) requestAnimationFrame(tick); else { running = false; last = 0; }

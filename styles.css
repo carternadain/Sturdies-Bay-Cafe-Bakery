@@ -73,7 +73,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   gap: 48px;
   padding: calc(28px + env(safe-area-inset-top, 0px)) 28px 28px;
   z-index: 10;
-  transition: color 0.35s ease, background-color 0.35s ease;
+  transition: color 0.35s ease;
 }
 .rail-logo {
   display: flex;
@@ -229,6 +229,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .menu, .visit { position: relative; z-index: 2; padding-top: var(--space); }
 .menu { padding-top: 0; margin-top: -4vh; }
 .is-still + .menu { margin-top: 48px; }
+.menu, .visit { scroll-margin-top: 56px; }
 
 /* ---------- Menu ---------- */
 .menu-grid {
@@ -264,6 +265,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 
 /* ---------- Reels: pinned shots that play as you scroll (reel.js) ---------- */
 .scene { position: relative; }
+.hero { z-index: 2; }
 .reel-stage, .crossing-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .covered { visibility: hidden; }     /* fully behind the next scene: no need to draw it */
 .reel canvas, .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
@@ -273,7 +275,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .reel [data-show].on { opacity: 1; transform: none; }
 
 /* Coffee. The paper lifts to show it is the side of a white cup; at the end the camera dives into the milk. */
-.coffee { height: 440vh; margin-top: -34vh; }
+.coffee { height: 440vh; margin-top: max(-28vh, -240px); }
 .coffee .reel-stage { background: #000; color: #fff; }
 .coffee .reel-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--paper); opacity: calc(1 - var(--p, 1) * 11); pointer-events: none; }
 .coffee .reel-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0) 62%); opacity: min(var(--p, 0.5) * 14 - 0.7, 17 - var(--p, 0.5) * 19); pointer-events: none; }
@@ -288,7 +290,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .stack .reel-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--p, 1) * 5.2); }
 .stack h2, .stack canvas.ready { opacity: calc((var(--p, 1) - 0.13) * 11); transform: translateY(calc(max(0, 0.26 - var(--p, 1)) * 60vh)); transition: none; }
 .stack h2 { position: absolute; inset: 9% 0 auto var(--rail); font-size: 22vw; font-size: 22.5cqw; white-space: nowrap; }
-.stack canvas { inset: 3% 0 11% var(--rail); width: calc(100% - var(--rail)); height: 86%; }
+.stack canvas { inset: 3% 0 11% var(--rail); height: 86%; width: auto; aspect-ratio: 4 / 5; max-width: calc(100% - var(--rail)); margin-inline: auto; }     /* no wider than the picture: empty pixels cost as much as full ones */
+.stack h2, .stack canvas, .stack .reel-stage::before { will-change: opacity; }     /* painted ahead of time, so the fade starts without a hitch */
 .stack-text { position: absolute; inset: auto var(--gutter) calc(clamp(24px, 5vh, 48px) + var(--bar)) calc(var(--rail) + var(--gutter)); display: grid; }
 .stack-text p { grid-area: 1 / 1; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; font-weight: 500; text-wrap: balance; }
 
@@ -406,9 +409,9 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
     justify-content: space-between;
     gap: 16px;
     padding: calc(4px + env(safe-area-inset-top, 0px)) var(--gutter) 4px;
-    background: rgb(251 251 247 / 0.94);
   }
-  .rail.over { background: rgb(251 251 247 / 0); }
+  .rail::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(rgb(251 251 247 / 0.97) 66%, rgb(251 251 247 / 0)); transition: opacity 0.35s ease; pointer-events: none; }
+  .rail.over::before { opacity: 0; }
   .hero-sea::after { width: 100%; height: 110px; background: linear-gradient(rgb(251 251 247 / 0.9) 45%, rgb(251 251 247 / 0)); }
   .stack h2 { top: max(9%, 62px); }
   .mural-text, .crossing-text { padding-top: calc(60px + clamp(14px, 3vh, 36px)); }

@@ -126,6 +126,9 @@
     }
     k.ready = dirty = true;
   }
+  // before the flight is on screen, hand them over a little at a time so the scene before it stays smooth
+  let drops = 0;
+  function drip() { if (drops || near || !post.length) return; drops = setTimeout(() => { drops = 0; if (!near && gl && !gl.isContextLost()) { upload(); drip(); } }, 80); }
   const picture = async i => createImageBitmap(await (await fetch(`${DIR}${name}/${String(i).padStart(3, '0')}.webp`)).blob());
   function load() {
     const want = cw / ch < .85 ? 'tall' : 'wide';
@@ -137,7 +140,7 @@
     if (still) queue.add(mine[n]);
     else { queue.add(mine[Math.round(progress() * n)]); for (const s of navigator.connection?.saveData ? [8, 4] : [8, 4, 2, 1]) for (let i = 0; i <= n; i += s) queue.add(mine[i]); queue.add(mine[n]); }
     const list = [...queue];
-    const worker = async () => { while (list.length && mine === keys) { const k = list.shift(); try { k.pic = await picture(k.i); if (mine === keys) { post.push(k); start(); } } catch { /* skipped: its neighbours cover for it */ } } };
+    const worker = async () => { while (list.length && mine === keys) { const k = list.shift(); try { k.pic = await picture(k.i); if (mine === keys) { post.push(k); start(); drip(); } } catch { /* skipped: its neighbours cover for it */ } } };
     for (let i = 0; i < 6; i++) worker();
   }
 
@@ -180,7 +183,7 @@
     canvas.addEventListener('webglcontextrestored', () => { build(); name = ''; load(); measure(); start(); });
     measure(); load(); measure(); start();
   }
-  new IntersectionObserver((e, me) => { if (e[0].isIntersecting) { me.disconnect(); open().catch(err => console.error(err)); } }, { rootMargin: '200% 0px' }).observe(section);
+  new IntersectionObserver((e, me) => { if (e[0].isIntersecting) { me.disconnect(); open().catch(err => console.error(err)); } }, { rootMargin: '550% 0px' }).observe(section);
   new IntersectionObserver(e => { near = e[0].isIntersecting; start(); }).observe(stage);
   addEventListener('scroll', start, { passive: true });
   addEventListener('resize', () => { if (data) { measure(); load(); measure(); start(); } });
