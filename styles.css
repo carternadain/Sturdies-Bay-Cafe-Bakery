@@ -265,53 +265,48 @@ main { margin-left: var(--rail); }
 .pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
 
 /* ---------- Crossing: pinned real-time 3D chart (crossing.js) ---------- */
-.crossing { height: 540vh; }
-.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--ink); color: var(--ink); --sky: var(--ink); }
-.crossing-stage.is-dark { color: var(--paper); }
+.crossing { height: 480vh; }
+.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
 .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
-/* Not quite 1: Chrome can drop a strip of a fully opaque canvas when a fixed bar covers its edge. */
-.crossing canvas.ready { opacity: 0.999; }
-/* keeps the words clear of the scenery */
-.crossing-text::before { content: ""; position: absolute; z-index: -1; inset: -160px -100vw -36px; background: linear-gradient(var(--sky) 50%, transparent); opacity: 0.85; }
-/* Big screens: keep the shading behind the words, clear of the sunrise */
-@media (min-width: 1500px) {
-  .crossing-text::before { right: auto; width: 164vw; -webkit-mask-image: linear-gradient(to left, transparent, #000 14vw); mask-image: linear-gradient(to left, transparent, #000 14vw); }
-}
-.crossing-text { position: relative; z-index: 1; transition: color 0.4s ease; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
+/* The fixed bars are not quite opaque: Chrome can drop a strip of a canvas when a solid bar covers its edge. */
+.crossing canvas.ready { opacity: 1; }
+.rail, .quick { opacity: 0.999; }
+.crossing-text { position: relative; z-index: 1; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
 .crossing-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
 .crossing-text ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; }
 .crossing-text li {
   grid-area: 1 / 1;
-  max-width: 24em;
+  justify-self: start;
+  max-width: 30em;
+
   font-size: clamp(1.2rem, 2vw, 1.6rem);
-  line-height: 1.35;
+  line-height: 1.55;
   text-wrap: balance;
   opacity: 0;
   transform: translateY(10px);
   transition: opacity 0.3s ease, transform 0.3s ease;
 }
+.crossing-text li span { padding: 5px 12px; margin-left: -4px; background: var(--paper); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .crossing-text li.on { opacity: 1; transform: none; }
-.sign {
+/* Lettering on the chart, as in the header: small italics with a paper edge */
+.mark {
   position: absolute; left: 0; top: 0;
-  padding: 4px 11px;
-  margin-top: -20px;
-  background: var(--paper);
+  padding: 0 0 0 20px;
+  margin-top: -0.7em;
+  font: italic 500 0.82rem/1.25 "IBM Plex Mono", monospace;
   color: var(--ink);
-  border: 1.5px solid var(--ink);
-  font-weight: 600;
   white-space: nowrap;
+  text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 1px 1px 0 var(--paper), -1px -1px 0 var(--paper), 1px -1px 0 var(--paper), -1px 1px 0 var(--paper);
   opacity: 0;
   transition: opacity 0.4s ease;
 }
-.sign::after { content: ""; position: absolute; left: calc(50% - 1px); top: 100%; width: 2px; height: 20px; background: currentColor; }
-.bakery-sign { background: var(--magenta); border-color: var(--magenta); color: var(--paper); }
-.bakery-sign::after { background: var(--magenta); }
+.mark.is-light { padding-left: 8px; color: var(--magenta); font-size: 0.95rem; font-weight: 600; }
 
 /* Reduced motion: one still view with every line readable. No WebGL: just the words */
 .crossing.is-still, .crossing.no-3d { height: auto; }
 .is-still .crossing-stage { position: relative; height: 900px; }
-.no-3d .crossing-stage { position: relative; height: auto; padding-block: 40px 72px; color: var(--paper); }
-.no-3d canvas, .no-3d .sign { display: none; }
+.no-3d .crossing-stage { position: relative; height: auto; padding-block: 40px 32px; }
+.no-3d canvas, .no-3d .mark { display: none; }
 :is(.is-still, .no-3d) .crossing-text ol { gap: 6px; }
 :is(.is-still, .no-3d) .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; max-width: 40em; font-size: 1.15rem; }
 
