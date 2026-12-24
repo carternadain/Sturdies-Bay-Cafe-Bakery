@@ -97,6 +97,32 @@
       </div>
     </section>
 
+    <!-- Coffee: a pinned close-up that plays as you scroll (reel.js) -->
+    <section class="reel coffee" id="coffee" data-reel="coffee" data-tall data-end=".9" aria-label="Coffee">
+      <div class="reel-stage">
+        <canvas aria-hidden="true"></canvas>
+        <noscript><img class="reel-still" src="images/reel/coffee/059.webp" alt=""></noscript>
+        <div class="reel-text wrap">
+          <div class="beat" data-show="0,.27"><h2>Roasted in Victoria</h2><p>We pour 2% Jazz coffee, from just across the water.</p></div>
+          <div class="beat" data-show=".33,.62"><h2>Full espresso bar</h2><p>Lattes, cappuccinos, Americanos and straight espresso.</p></div>
+          <div class="beat" data-show=".7,1"><h2>Steps from the ferry</h2><p>Pick one up on your way on or off the island.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Breakfast: the sandwich comes apart as you scroll (reel.js) -->
+    <section class="reel stack" id="breakfast" data-reel="sandwich" data-fit="contain" data-end=".85" aria-label="Breakfast">
+      <div class="reel-stage">
+        <h2>Breakfast</h2>
+        <canvas aria-hidden="true"></canvas>
+        <noscript><img class="reel-still" src="images/reel/sandwich/047.webp" alt=""></noscript>
+        <div class="stack-text">
+          <p data-show="0,.38">Breakfast sandwiches are most of what we make.</p>
+          <p data-show=".5,1">There’s a simple lunch too. Ask what’s in today.</p>
+        </div>
+      </div>
+    </section>
+
     <!-- Menu -->
     <section class="menu wrap" id="menu">
       <header class="section-head">
@@ -159,28 +185,15 @@
     </section>
 
     <!-- Mural -->
-    <section class="mural" id="mural">
-      <div class="mural-text wrap">
-        <h2>The J pod mural</h2>
-        <p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p>
+    <section class="reel mural" id="mural" data-reel="pod" data-tall data-still=".5" aria-labelledby="mural-title">
+      <div class="reel-stage">
+        <canvas aria-hidden="true"></canvas>
+        <noscript><img class="reel-still" src="images/reel/pod/020.webp" alt=""></noscript>
+        <div class="mural-text wrap">
+          <h2 id="mural-title">The J pod mural</h2>
+          <p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p>
+        </div>
       </div>
-      <svg class="pod" viewBox="0 0 1000 170" preserveAspectRatio="xMinYMax slice" role="img" aria-label="Illustration of J pod's dorsal fins surfacing">
-        <defs>
-          <clipPath id="above-water"><rect x="0" y="0" width="1000" height="142"/></clipPath>
-          <path id="fin" d="M-30,0 C-20,-35 -25,-80 -42,-100 C0,-80 20,-35 32,0 V14 H-30 Z"/>
-        </defs>
-        <g clip-path="url(#above-water)">
-          <g transform="translate(150 132) scale(.62)"><g class="fin" style="--i:0"><use href="#fin"/></g></g>
-          <g transform="translate(260 132) scale(1.18)"><g class="fin" style="--i:1"><use href="#fin"/></g></g>
-          <g transform="translate(390 132) scale(.7)"><g class="fin" style="--i:2"><use href="#fin"/></g></g>
-          <g transform="translate(470 132) scale(.42)"><g class="fin" style="--i:3"><use href="#fin"/></g></g>
-          <g transform="translate(610 132) scale(.66)"><g class="fin" style="--i:4"><use href="#fin"/></g></g>
-          <g transform="translate(740 132) scale(1.05)"><g class="fin" style="--i:5"><use href="#fin"/></g></g>
-          <g transform="translate(860 132) scale(.58)"><g class="fin" style="--i:6"><use href="#fin"/></g></g>
-        </g>
-        <path class="sea" d="M0,132 Q40,126 80,132 T160,132 T240,132 T320,132 T400,132 T480,132 T560,132 T640,132 T720,132 T800,132 T880,132 T960,132 T1040,132 V171 H0 Z"/>
-        <path class="ripple" d="M0,150 Q50,145 100,150 T200,150 T300,150 T400,150 T500,150 T600,150 T700,150 T800,150 T900,150 T1000,150"/>
-      </svg>
     </section>
 
     <!-- Crossing: a flight over the real islands, moved by scrolling (crossing.js) -->
@@ -343,13 +356,21 @@
       apply();
     })();
 
+    /* Intro: the words darken one by one as you read down the page */
+    (function () {
+      const text = document.querySelector('.intro-text');
+      if (!CSS.supports('animation-timeline: view()') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const words = text.textContent.trim().split(/\s+/);
+      text.innerHTML = words.map((w, i) => '<span style="--i:' + (i / words.length).toFixed(3) + '">' + w + '</span>').join(' ');
+    })();
+
     /* Highlight the current section in the side menu */
     (function () {
       const links = [...document.querySelectorAll('.rail-nav a')];
       const io = new IntersectionObserver(entries => {
         entries.forEach(e => {
           if (!e.isIntersecting) return;
-          const id = e.target.id === 'bakery' ? 'menu' : e.target.id; // photos belong to the menu
+          const id = { bakery: 'menu', breakfast: 'menu' }[e.target.id] || e.target.id; // breakfast and photos belong to the menu
           links.forEach(a => {
             if (id && a.getAttribute('href') === '#' + id) a.setAttribute('aria-current', 'true');
             else a.removeAttribute('aria-current');
@@ -651,6 +672,7 @@
       if (!still) requestAnimationFrame(loop);
     })();
   </script>
+  <script src="reel.js" defer></script>
   <script src="crossing.js" defer></script>
 </body>
 </html>

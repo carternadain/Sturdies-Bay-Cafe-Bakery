@@ -1,0 +1,140 @@
+/* The pinned product shots (coffee, sandwich, whales): rendered pictures that play as you scroll.
+
+   Each <section class="reel" data-reel="name"> has a folder in images/reel/ with one picture per
+   step, info.json, and motion.webp: small maps of how far each spot moves between one picture and
+   the next. The graphics chip uses those to slide the two nearest pictures into line, so the
+   movement is continuous. Without WebGL it shows the nearest picture; with reduced motion, one still. */
+(() => {
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const upright = matchMedia('(max-aspect-ratio: 1/1)');
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const VERT = `attribute vec2 p; varying vec2 v; void main() { v = p * .5 + .5; gl_Position = vec4(p, 0, 1); }`;
+  const FRAG = `precision highp float;
+    varying vec2 v; uniform sampler2D a, b, motion; uniform float t; uniform vec4 fit, cell; uniform vec2 reach, half_;
+    void main() {
+      vec2 q = fit.xy + vec2(v.x, 1. - v.y) * fit.zw;
+      if (q.x < 0. || q.y < 0. || q.x > 1. || q.y > 1.) { gl_FragColor = vec4(0); return; }
+      vec2 m = (texture2D(motion, cell.xy + clamp(q, half_, 1. - half_) * cell.zw).rg * 255. - 128.) / 127. * reach;
+      gl_FragColor = mix(texture2D(a, q - t * m), texture2D(b, q + (1. - t) * m), t);
+    }`;
+
+  document.querySelectorAll('.reel').forEach(section => {
+    const stage = section.querySelector('.reel-stage'), canvas = section.querySelector('canvas');
+    const beats = [...section.querySelectorAll('[data-show]')].map(el => ({ el, r: el.dataset.show.split(',').map(Number) }));
+    const contain = section.dataset.fit === 'contain', rest = +(section.dataset.still || 1);
+    const END = +(section.dataset.end || 1);             // the last picture is reached here, then holds
+    if (still) section.classList.add('is-still');
+
+    let dir = '', info = null, blobs = [], ready = new Map(), waiting = new Set(), gl = null, ctx = null, u = null, tex = null, held = [-1, -1];
+    let near = false, running = false, at = -1, last = 0, cw = 0, ch = 0, turn = 0, dirty = true;
+
+    /* ---------- Loading ---------- */
+    async function open() {
+      const next = 'images/reel/' + section.dataset.reel + (section.dataset.tall !== undefined && upright.matches ? '-tall/' : '/');
+      if (next === dir) return;
+      const mine = ++turn; dir = next; info = null; blobs = []; held = [-1, -1];
+      ready.forEach(p => p.close && p.close()); ready.clear(); waiting.clear();
+      try {
+        const I = await fetch(dir + 'info.json').then(r => r.ok ? r.json() : Promise.reject());
+        if (mine !== turn) return;
+        const pick = Math.round(rest * (I.n - 1));
+        if (still) { await grab(pick, mine); if (mine === turn) { info = I; wake(); } return; }
+        const map = await fetch(dir + 'motion.webp').then(r => r.blob()).then(b => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }));
+        if (mine !== turn) return;
+        info = I; if (!ctx) start(map);
+        // coarse to fine, nearest first, so there is something to show within a few files
+        const order = [], from = Math.round(clamp(at < 0 ? 0 : at) * (I.n - 1));
+        for (const k of [8, 4, 2, 1]) for (let i = 0; i < I.n; i++) if ((i % k === 0 || i === I.n - 1) && !order.includes(i)) order.push(i);
+        order.sort((x, y) => (x === from ? -1 : y === from ? 1 : 0));
+        await Promise.all(Array.from({ length: 6 }, async () => { while (order.length && mine === turn) await grab(order.shift(), mine); }));
+      } catch (e) { if (mine === turn) dir = ''; }        // try again next time it comes near
+    }
+    async function grab(i, mine) {
+      for (let go = 0; go < 3; go++) {
+        try {
+          const r = await fetch(dir + String(i).padStart(3, '0') + '.webp'); if (!r.ok) throw 0;
+          const b = await r.blob(); if (mine === turn) { blobs[i] = b; dirty = true; wake(); } return;
+        } catch (e) { await new Promise(r => setTimeout(r, 400 * (go + 1))); }
+      }
+    }
+    /* Only a few pictures around the current one are kept unpacked, to stay light on phones. */
+    function unpack(i) {
+      if (!blobs[i] || ready.has(i) || waiting.has(i)) return;
+      const mine = turn; waiting.add(i);
+      createImageBitmap(blobs[i]).then(p => { if (mine !== turn) return p.close(); waiting.delete(i); ready.set(i, p); dirty = true; wake(); }, () => waiting.delete(i));
+    }
+
+    /* ---------- Drawing ---------- */
+    function start(map) {
+      if (still || (!gl && !(gl = canvas.getContext('webgl', { alpha: true, antialias: false, powerPreference: 'high-performance' })))) { gl = null; ctx = canvas.getContext('2d'); return; }
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, VERT], [gl.FRAGMENT_SHADER, FRAG]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); }
+      gl.bindAttribLocation(p, 0, 'p'); gl.linkProgram(p); gl.useProgram(p);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      u = {}; for (const n of ['a', 'b', 'motion', 't', 'fit', 'cell', 'reach', 'half_']) u[n] = gl.getUniformLocation(p, n);
+      tex = [0, 1, 2].map(i => {
+        const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t);
+        for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+        return t;
+      });
+      gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      put(2, map); gl.uniform1i(u.a, 0); gl.uniform1i(u.b, 1); gl.uniform1i(u.motion, 2); held = [-1, -1];
+    }
+    const put = (unit, pic) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, tex[unit]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, pic); };
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); u = null; });
+    canvas.addEventListener('webglcontextrestored', () => { dir = ''; open(); });
+
+    function measure() {
+      const r = canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, innerWidth < 700 ? 2 : 1.5);
+      const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+      if (w !== cw || h !== ch) { cw = canvas.width = w; ch = canvas.height = h; dirty = true; }
+    }
+    function fit() {                                     // which part of the picture fills the canvas
+      const s = (contain ? Math.max : Math.min)(cw / ch / (info.w / info.h), 1), w = s, h = s / (cw / ch / (info.w / info.h));
+      return [(1 - w) / 2, (1 - h) / 2, w, h];
+    }
+    function paint(p) {
+      if (!info || !cw || (!u && !ctx)) return;
+      const f = clamp(p / END) * (info.n - 1), i = Math.min(info.n - 2, Math.floor(f)), t = f - i, here = Math.round(f);
+      for (const k of still ? [Math.round(rest * (info.n - 1))] : [i, i + 1, i + 2, i - 1, i + 3, i - 2]) if (k >= 0 && k < info.n) unpack(k);
+      ready.forEach((pic, k) => { if (Math.abs(k - here) > 5 && ready.size > 8) { pic.close && pic.close(); ready.delete(k); } });
+      let A = i, B = i + 1, mix = t;
+      if (!ready.has(A) || !ready.has(B)) {              // not here yet: hold the closest one that is
+        let best = -1; ready.forEach((_, k) => { if (best < 0 || Math.abs(k - f) < Math.abs(best - f)) best = k; });
+        if (best < 0) return; A = B = best; mix = 0;
+      }
+      const F = fit();
+      if (ctx) {
+        const pic = ready.get(mix > .5 ? B : A); ctx.clearRect(0, 0, cw, ch);
+        ctx.drawImage(pic, -F[0] / F[2] * cw, -F[1] / F[3] * ch, cw / F[2], ch / F[3]);
+      } else {
+        // a picture already on the chip is reused, whichever slot it is in
+        let sa = held.indexOf(A), sb = held.indexOf(B);
+        if (sa < 0) { sa = sb === 0 ? 1 : 0; put(sa, ready.get(A)); held[sa] = A; }
+        if (A === B) sb = sa; else if (sb < 0) { sb = 1 - sa; put(sb, ready.get(B)); held[sb] = B; }
+        gl.uniform1i(u.a, sa); gl.uniform1i(u.b, sb); gl.uniform1f(u.t, mix); gl.uniform4f(u.fit, ...F);
+        gl.uniform4f(u.cell, (A % info.cols) / info.cols, Math.floor(A / info.cols) / info.rows, 1 / info.cols, 1 / info.rows);
+        const on = A === B ? 0 : 1; gl.uniform2f(u.reach, on * info.range / info.w, on * info.range / info.h); gl.uniform2f(u.half_, .5 / info.tw, .5 / info.th);
+        gl.viewport(0, 0, cw, ch); gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      canvas.classList.add('ready');
+    }
+
+    /* ---------- Scrolling ---------- */
+    const progress = () => { const r = section.getBoundingClientRect(), s = stage.getBoundingClientRect(), pin = parseFloat(getComputedStyle(stage).top) || 0; return clamp((pin - r.top) / Math.max(1, r.height - s.height)); };
+    function tick(now) {
+      const goal = still ? rest : progress(), dt = Math.min(60, now - (last || now - 16)); last = now;
+      const was = at; at = at < 0 || Math.abs(goal - at) > .35 ? goal : at + (goal - at) * (1 - Math.exp(-dt / 70));
+      if (Math.abs(goal - at) < 1e-4) at = goal;
+      if (at !== was || dirty) { dirty = false; paint(at); section.style.setProperty('--p', at.toFixed(4)); beats.forEach(b => b.el.classList.toggle('on', still || (at >= b.r[0] && at <= b.r[1]))); }
+      if (near && (at !== goal || dirty)) requestAnimationFrame(tick); else { running = false; last = 0; }
+    }
+    function wake() { if (near && !running) { running = true; requestAnimationFrame(tick); } }
+
+    addEventListener('scroll', wake, { passive: true });
+    new ResizeObserver(() => { measure(); wake(); }).observe(canvas);
+    upright.addEventListener('change', () => { if (near) open(); });
+    new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near) { measure(); open(); wake(); } }, { rootMargin: '150% 0px' }).observe(section);
+  });
+})();

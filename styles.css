@@ -255,14 +255,43 @@ main { margin-left: var(--rail); }
 .group-note { margin-top: 20px; font-size: 1rem; color: var(--ink-soft); text-wrap: pretty; }
 .group-note a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 
-/* ---------- Mural: the one full-colour band, fins rising out of an ink sea ---------- */
-.mural { margin-top: var(--space); background: var(--shallow); overflow: hidden; }
-.mural-text { padding-top: clamp(56px, 8vw, 104px); }
-.mural-text h2 { font-size: clamp(3.4rem, 10vw, 8.5rem); }
-.mural-text p { margin-top: 24px; max-width: 36em; font-size: 1.1rem; text-wrap: pretty; }
-.pod { display: block; width: 100%; aspect-ratio: 1000 / 170; min-height: 170px; margin-top: 24px; }
-.pod .fin, .pod .sea { fill: var(--ink); }
-.pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
+/* ---------- Reels: pinned shots that play as you scroll (reel.js) ---------- */
+.reel { height: 340vh; }
+.reel-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.reel canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
+.reel canvas.ready { opacity: 1; }
+.reel-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel [data-show] { opacity: 0; transform: translateY(16px); transition: opacity 0.45s ease, transform 0.45s ease; }
+.reel [data-show].on { opacity: 1; transform: none; }
+
+.coffee { margin-top: var(--space); background: #000; }
+.coffee .reel-stage { background: #000; color: #fff; }
+.coffee .reel-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.35) 42%, rgb(0 0 0 / 0) 66%); pointer-events: none; }
+.reel-text { position: absolute; inset: 0; z-index: 2; display: grid; align-items: center; pointer-events: none; }
+.beat { grid-area: 1 / 1; max-width: 27rem; }
+.beat h2 { font-size: clamp(3.2rem, 7.4vw, 6.8rem); }
+.beat p { margin-top: 20px; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
+
+.stack { height: 300vh; }
+.stack .reel-stage { text-align: center; container-type: inline-size; }
+.stack h2 { position: absolute; inset: 9% 0 auto; font-size: 22vw; font-size: 22.5cqw; white-space: nowrap; }
+.stack canvas { inset: 3% 0 11%; height: 86%; }
+.stack-text { position: absolute; inset: auto var(--gutter) clamp(24px, 5vh, 48px); display: grid; }
+.stack-text p { grid-area: 1 / 1; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; font-weight: 500; text-wrap: balance; }
+
+/* The bay at dusk. The sky at the top of every picture is pale, so the text is ink. */
+.mural { margin-top: var(--space); height: 260vh; background: #e9dccb; }
+.mural-text { position: relative; padding-top: clamp(28px, 6vh, 64px); }
+.mural-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
+.mural-text p { margin-top: 18px; max-width: 38em; font-size: 1.1rem; line-height: 1.5; text-wrap: pretty; }
+
+.reel.is-still { height: auto; }
+.is-still .reel-stage { position: relative; height: min(900px, 100vh); }
+.coffee.is-still .reel-text { align-content: center; gap: 28px; }
+.coffee.is-still .beat { grid-area: auto; }
+.coffee.is-still .beat h2 { font-size: 2.6rem; }
+.coffee.is-still .beat p { margin-top: 8px; }
+.stack.is-still .stack-text p { grid-area: auto; }
 
 /* ---------- Crossing: pinned flight over the islands (crossing.js) ---------- */
 .crossing { height: 360vh; }
@@ -381,7 +410,7 @@ main { margin-left: var(--rail); }
   section[id] { scroll-margin-top: 52px; }
   .menu, .visit { scroll-margin-top: 0; }
   .hero { height: clamp(440px, 70vh, 600px); }
-  .crossing-stage { top: 55px; height: calc(100vh - 55px); height: calc(100svh - 55px); }
+  .crossing-stage, .reel-stage { top: 55px; height: calc(100vh - 55px); height: calc(100svh - 55px); }
   .section-head { grid-template-columns: minmax(0, 1fr); }
   .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .photos figure:first-child { grid-column: 1 / -1; }
@@ -410,14 +439,23 @@ main { margin-left: var(--rail); }
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   /* End the canvas above the bar */
-  .crossing:not(.is-still) canvas { height: calc(100% - 55px - env(safe-area-inset-bottom)); }
+  .reel:not(.stack) canvas, .crossing:not(.is-still) canvas { height: calc(100% - 55px - env(safe-area-inset-bottom)); }
   .mark.is-light { top: -64px; height: 64px; }
+  .stack canvas { inset: 12% 0 auto; height: 66%; }
+  .stack-text { bottom: calc(76px + env(safe-area-inset-bottom)); }
   .crossing-credit { right: 0; left: 0; bottom: calc(62px + env(safe-area-inset-bottom)); text-align: center; font-size: 0.68rem; }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
   .quick a:active { background: var(--magenta); }
   .quick a:focus-visible { outline-color: var(--paper); outline-offset: -5px; }
   .footer { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* Upright screens: the coffee text sits above the cup */
+@media (max-aspect-ratio: 1/1) {
+  .reel-text { align-items: start; padding-top: clamp(28px, 6vh, 64px); }
+  .coffee .reel-stage::after { background: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0) 52%); }
+  .mural-text p { font-size: 1.02rem; line-height: 1.42; }
 }
 
 /* Crossing on very short screens */
@@ -433,7 +471,7 @@ main { margin-left: var(--rail); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     /* Text only moves, never fades: it stays readable wherever you stop */
-    .section-head h2, .mural-text h2, .menu-group li, .details > div {
+    .section-head h2, .menu-group li, .details > div {
       animation: lift-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
@@ -447,17 +485,17 @@ main { margin-left: var(--rail); }
     }
     .photos figure:nth-child(2) { animation-range: entry 8% cover 46%; }
     .photos figure:nth-child(3) { animation-range: entry 16% cover 52%; }
-    .pod .fin {
-      animation: surface-fin linear both;
-      animation-timeline: --pod;
-      animation-range: entry calc(10% + var(--i) * 6%) cover calc(30% + var(--i) * 3%);
+    .intro { view-timeline: --intro block; }
+    .intro-text span {
+      animation: light-up linear both;
+      animation-timeline: --intro;
+      animation-range: entry calc(30% + var(--i) * 70%) entry calc(48% + var(--i) * 70%);
     }
-    .pod { view-timeline: --pod block; }
   }
 }
 @keyframes lift-in { from { transform: translateY(28px); } }
 @keyframes swing-up { from { transform: rotateX(28deg) translateY(60px) scale(0.94); } }
-@keyframes surface-fin { from { transform: translateY(110px); } }
+@keyframes light-up { from { opacity: 0.22; } }
 
 /* ---------- Opening sequence: chart surfaces, then the title ---------- */
 #chart { animation: surface 1.4s ease both; }
