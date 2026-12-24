@@ -183,21 +183,24 @@
       </svg>
     </section>
 
-    <!-- Crossing: the chart in real 3D. Scrolling sails the ferry over (crossing.js) -->
+    <!-- Crossing: a flight over the real islands, moved by scrolling (crossing.js) -->
     <section class="crossing" id="crossing">
       <div class="crossing-stage">
         <canvas aria-hidden="true"></canvas>
-        <span class="mark" data-at="395,1290,0" aria-hidden="true">Victoria</span>
-        <span class="mark" data-at="0,0,8" data-follow="pod" aria-hidden="true">J pod</span>
-        <span class="mark is-light" data-at="628,366,24" aria-hidden="true">Bakery<br>44 Madrona Dr</span>
+        <noscript><img class="crossing-still" src="images/crossing/wide/079.webp" alt="The ferry at the Sturdies Bay dock on Galiano Island"></noscript>
+        <span class="mark" data-at="galiano" data-show="0,.62" aria-hidden="true">Galiano Island</span>
+        <span class="mark" data-at="mayne" data-show="0,.5" aria-hidden="true">Mayne Island</span>
+        <span class="mark" data-at="pass" data-show="0,.3" aria-hidden="true">Active Pass</span>
+        <span class="mark is-light" data-at="bakery" data-show=".5,1" aria-hidden="true">Bakery</span>
         <div class="crossing-text wrap">
           <h2>Brought over by boat</h2>
           <ol>
-            <li class="on"><span>It starts in Victoria, where 2% Jazz roasts our coffee.</span></li>
-            <li><span>Then the ferry. The baking makes the crossing too.</span></li>
-            <li><span>Off at Sturdies Bay, and we’re steps from the terminal.</span></li>
+            <li class="on">Our coffee is roasted in Victoria by 2% Jazz.</li>
+            <li>Then the ferry. The baking makes the crossing too.</li>
+            <li>Off at Sturdies Bay, and we’re steps from the terminal.</li>
           </ol>
         </div>
+        <small class="crossing-credit">Made from real terrain. Contains modified Copernicus Sentinel data 2025.</small>
       </div>
     </section>
 

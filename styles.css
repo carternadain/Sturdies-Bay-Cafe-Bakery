@@ -264,51 +264,33 @@ main { margin-left: var(--rail); }
 .pod .fin, .pod .sea { fill: var(--ink); }
 .pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
 
-/* ---------- Crossing: pinned real-time 3D chart (crossing.js) ---------- */
-.crossing { height: 480vh; }
-.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); }
-.crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.6s ease; }
-/* The fixed bars are not quite opaque: Chrome can drop a strip of a canvas when a solid bar covers its edge. */
+/* ---------- Crossing: pinned flight over the islands (crossing.js) ---------- */
+.crossing { height: 420vh; }
+.crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #14232d; color: #fff; }
+.crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .crossing canvas.ready { opacity: 1; }
+.crossing-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* The fixed bars are not quite opaque: Chrome can drop a strip of a canvas when a solid bar covers its edge. */
 .rail, .quick { opacity: 0.999; }
-.crossing-text { position: relative; z-index: 1; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
-.crossing-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
+.crossing-stage::after { content: ""; position: absolute; inset: 0 0 auto; height: 62%; background: linear-gradient(rgb(12 30 44 / 0.7), rgb(12 30 44 / 0.4) 45%, rgb(12 24 33 / 0)); pointer-events: none; }
+.crossing-text { position: relative; z-index: 2; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
+.crossing-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); color: #fff; }
 .crossing-text ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; }
-.crossing-text li {
-  grid-area: 1 / 1;
-  justify-self: start;
-  max-width: 30em;
-
-  font-size: clamp(1.2rem, 2vw, 1.6rem);
-  line-height: 1.55;
-  text-wrap: balance;
-  opacity: 0;
-  transform: translateY(10px);
-  transition: opacity 0.3s ease, transform 0.3s ease;
-}
-.crossing-text li span { padding: 5px 12px; margin-left: -4px; background: var(--paper); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.crossing-text li { grid-area: 1 / 1; max-width: 26em; text-wrap: balance; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s ease; }
 .crossing-text li.on { opacity: 1; transform: none; }
-/* Lettering on the chart, as in the header: small italics with a paper edge */
-.mark {
-  position: absolute; left: 0; top: 0;
-  padding: 0 0 0 20px;
-  margin-top: -0.7em;
-  font: italic 500 0.82rem/1.25 "IBM Plex Mono", monospace;
-  color: var(--ink);
-  white-space: nowrap;
-  text-shadow: 0 0 3px var(--paper), 0 0 3px var(--paper), 1px 1px 0 var(--paper), -1px -1px 0 var(--paper), 1px -1px 0 var(--paper), -1px 1px 0 var(--paper);
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
-.mark.is-light { padding-left: 8px; color: var(--magenta); font-size: 0.95rem; font-weight: 600; }
+/* A label's bottom left corner is its spot on the ground; the line runs up from there. */
+.mark { position: absolute; left: 0; top: -72px; height: 72px; z-index: 1; padding-left: 10px; border-left: 1px solid rgb(255 255 255 / 0.85); font-size: 0.95rem; font-weight: 500; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 8px rgb(8 18 26 / 0.8); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.mark.on { opacity: 1; }
+.mark.is-light { top: -104px; height: 104px; padding: 0; border-left: 2px solid var(--magenta); }
+.mark.is-light { font-size: 1.05rem; font-weight: 700; }
+.mark.is-light::before { content: ""; position: absolute; left: -7px; bottom: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--magenta); box-shadow: 0 0 0 5px rgb(176 32 122 / 0.35); }
+.mark.is-light { text-indent: 12px; }
+.crossing-credit { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-size: 0.75rem; color: rgb(255 255 255 / 0.75); text-shadow: 0 1px 4px rgb(8 18 26 / 0.8); }
 
-/* Reduced motion: one still view with every line readable. No WebGL: just the words */
-.crossing.is-still, .crossing.no-3d { height: auto; }
-.is-still .crossing-stage { position: relative; height: 900px; }
-.no-3d .crossing-stage { position: relative; height: auto; padding-block: 40px 32px; }
-.no-3d canvas, .no-3d .mark { display: none; }
-:is(.is-still, .no-3d) .crossing-text ol { gap: 6px; }
-:is(.is-still, .no-3d) .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; max-width: 40em; font-size: 1.15rem; }
+.crossing.is-still { height: auto; }
+.is-still .crossing-stage { position: relative; height: min(900px, 100vh); }
+.is-still .crossing-text ol { gap: 6px; }
+.is-still .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; }
 
 /* ---------- Photos ---------- */
 .bakery { padding-top: clamp(48px, 6vw, 80px); }
@@ -429,6 +411,8 @@ main { margin-left: var(--rail); }
   }
   /* End the canvas above the bar */
   .crossing:not(.is-still) canvas { height: calc(100% - 55px - env(safe-area-inset-bottom)); }
+  .mark.is-light { top: -64px; height: 64px; }
+  .crossing-credit { right: 0; left: 0; bottom: calc(62px + env(safe-area-inset-bottom)); text-align: center; font-size: 0.68rem; }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
   .quick a:active { background: var(--magenta); }

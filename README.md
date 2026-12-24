@@ -5,10 +5,12 @@ Sturdies Bay Bakery on Galiano Island, BC.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page: chart hero, menu, photos, mural, the 3D ferry crossing, visit details |
+| `index.html` | The page: chart hero, menu, photos, mural, the ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
-| `crossing.js` | The ferry crossing: the header chart lifted into 3D. Map shapes, camera path (`KEYS`), printed names (`NAMES`) and models are all in here |
+| `crossing.js` | The ferry crossing: plays the frames in `images/crossing/` as you scroll and places the labels |
+| `images/crossing/` | The flight itself: `wide/` for computers, `tall/` for phones, `tracks.json` for where the labels go |
+| `tools/crossing/` | How the frames were made (Blender, satellite photo, terrain). Not needed to run the site |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
 | `og-image.png` | Image shown when the link is shared in texts and social apps |
 | `favicon.svg`, `apple-touch-icon.png` | Browser tab and phone home-screen icons |
