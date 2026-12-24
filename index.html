@@ -54,7 +54,6 @@
   <noscript><style>
     .reel, .crossing, .menu { height: auto !important; margin-top: 0 !important; scroll-margin-top: 0 !important; }
     .reel-stage, .crossing-stage { position: relative !important; }
-    .mural .reel-stage { opacity: 1 !important; }
     .visit { margin-top: 0 !important; padding-top: var(--space) !important; }
     .reel-stage::before, .reel canvas { display: none; }
   </style></noscript>
@@ -118,7 +117,7 @@
     </section>
 
     <!-- Menu: the lists scroll past on one side while the photo beside them changes. styles.css (.menu) has the timing. -->
-    <section class="menu scene is-still" id="menu" data-join="7.9" data-clear="2" aria-label="Menu">
+    <section class="menu scene is-still" id="menu" data-join="6.3" data-clear="2" aria-label="Menu">
       <div class="menu-stage">
         <div class="menu-photos">
           <div class="menu-photo" style="--i: 0"><img src="images/menu/breakfast-1500.webp" srcset="images/menu/breakfast-840.webp 840w, images/menu/breakfast-1500.webp 1500w" sizes="(max-aspect-ratio: 1/1) 100vw, 50vw" width="1500" height="1830" alt="Toasted sandwiches on a dark plate"></div>
@@ -166,7 +165,7 @@
     <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.getElementById('menu').classList.remove('is-still');</script>
 
     <!-- Mural -->
-    <section class="reel scene mural" id="mural" data-reel="jpod" data-tall data-still=".5" data-path="0:0,.1:0,1:1" data-join="5.2" aria-labelledby="mural-title">
+    <section class="reel scene mural" id="mural" data-reel="jpod" data-tall data-still=".5" data-path="0:0,1:1" aria-labelledby="mural-title">
       <div class="reel-stage">
         <canvas aria-hidden="true"></canvas>
         <noscript><img class="reel-still" src="images/reel/jpod/020.webp" alt=""></noscript>
