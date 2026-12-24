@@ -5,12 +5,13 @@ Sturdies Bay Bakery on Galiano Island, BC.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page: chart hero, coffee, breakfast, menu, photos, mural, the ferry crossing, visit details |
+| `index.html` | The page: chart hero, coffee, breakfast, menu, mural, the ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
+| `flow.js` | Makes it one continuous journey: tells `styles.css` how far through each scene you are, so scenes melt into each other, and turns the menu light or dark to suit |
 | `reel.js` | The pinned coffee, breakfast and J pod scenes: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
 | `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json` |
-| `tools/reel/` | How those scenes were made: Blender models drawn from scratch, camera moves (`plan.py`) and packing (`pack.py`). Not needed to run the site |
+| `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`) and packing (`pack.py`). Not needed to run the site |
 | `crossing.js` | The ferry crossing: moves through the views in `images/crossing/` as you scroll, builds the in-between views on the graphics chip, and places the labels |
 | `images/crossing/` | The flight itself: `wide/` for computers, `tall/` for phones (every second frame), `flight.json` for camera and ferry positions, `terrain.bin` for land heights |
 | `tools/crossing/` | How the frames were made (Blender, satellite photo, terrain). Not needed to run the site |
@@ -29,15 +30,14 @@ Once hours are set, the site:
   using island time (America/Vancouver)
 - lists the hours in the Visit section, grouping days with the same times
 
-## Photos
+## Pictures
 
-The photos in `images/` are free Unsplash stock photos, not the bakery's own food.
-To replace one, save the new photo over both sizes (`-600` is 600px wide, `-large`
-up to 1200px) with the same file name. If a photo fails to load, a labelled
-placeholder shows instead.
+The coffee, sandwich and whales are 3D renders, not photos of the bakery. The bun, bacon, egg,
+lettuce, latte and beans wear surfaces cut from free Unsplash photos (listed in
+`tools/reel/textures.py`). The sandwich shows egg, cheese, bacon and lettuce on a bun; change
+`tools/reel/sandwich.py` if the real one is different.
 
-The coffee, sandwich and whales are 3D renders, not photos. The sandwich shows egg, cheese,
-bacon and lettuce on a bun; change `tools/reel/sandwich.py` if the real one is different.
+Pictures are cached for a week, so put replacements under a new name or folder.
 
 ## Preview locally
 
