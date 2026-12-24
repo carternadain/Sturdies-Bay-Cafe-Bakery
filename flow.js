@@ -13,7 +13,7 @@
     under: !still && el.nextElementSibling?.dataset.join
   }));
   /* The menu marks the section you are in: the last one to have reached the top part of the screen (and faded in). */
-  const parts = [...document.querySelectorAll('main > section')].map(el => ({ el, scene: scenes.find(s => s.el === el), link: rail.querySelector(`.rail-nav a[href="#${el.id === 'breakfast' ? 'menu' : el.id}"]`) }));
+  const parts = [...document.querySelectorAll('main > section')].map(el => ({ el, scene: scenes.find(s => s.el === el), link: rail.querySelector(`.rail-nav a[href="#${el.id}"]`) }));
   let here = null;
   function mark(vh) {
     const now = parts.filter(({ el, scene }) => el.getBoundingClientRect().top <= vh * .3 && !(scene && scene.join && scene.at * scene.join < .5)).pop();
@@ -33,7 +33,7 @@
       if (s.at !== was) { s.el.style.setProperty('--p', s.at.toFixed(4)); if (s.under) s.stage.classList.toggle('covered', s.at === 1); }
       const shown = s.at * s.join >= (s.join ? .5 : 0), inDark = still ? s.dark[0] < 1 : s.at >= s.dark[0] && s.at <= s.dark[1];
       if (r.top <= vh * .8 && r.bottom >= vh && shown) low = inDark && !(s.el.id === 'crossing' && s.at > .9);
-      if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still || s.at >= s.clear || s.at * s.join > 0 && s.at * s.join < 1; dark = inDark; }
+      if (r.top <= 40 && r.bottom > vh * .45 && shown) { over = still ? s.clear <= 1 : s.at >= s.clear || s.at * s.join > 0 && s.at * s.join < 1; dark = inDark; }
     }
     mark(vh); rail.classList.toggle('over', over); rail.classList.toggle('on-dark', dark); rail.classList.toggle('low-dark', low);
     if (moving) requestAnimationFrame(tick); else { running = false; last = 0; }

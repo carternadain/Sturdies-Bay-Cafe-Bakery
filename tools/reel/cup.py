@@ -77,7 +77,7 @@ elif LAYER in ('cup','plate'):
         if o.type=='MESH' and o not in CUPS:
             if LAYER=='cup': o.is_holdout=True
             else: o.hide_render=True
-if LAYER=='plate':      # for the menu: on a saucer, in the same bright light as the sandwich and the bun
+if LAYER=='plate':      # on a saucer in bright light, for a cut-out (not used on the page now)
     gz=M('glaze'); sp=gz.ramp(gz.vor(26),[(.0,1.),(.10,0.)]); gc=gz.mix(gz.noise(2.2,5),(.020,.070,.105),(.040,.115,.155)); gz.surf(gz.mix(gz.math('MULTIPLY',sp,.35),gc,(.30,.36,.36)),.24,gz.bump(gz.noise(2.0,3),.03,.25),coat=.6,coatr=.08)
     sc=lathe('saucer',smooth([(0,.05),(.9,.05),(1.02,-.02),(1.12,.05),(1.6,.15),(2.10,.36),(2.32,.47),(2.38,.52),(2.32,.535),(2.05,.43),(1.6,.24),(1.05,.15),(.98,.10),(0,.10)],150),160,[gz.m]); sc.location.z=-.09
     for l in [x for x in S.objects if x.type=='LIGHT']: l.hide_render=True

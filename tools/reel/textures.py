@@ -2,7 +2,7 @@
 # hi-<name>.jpg in the folder named by PHOTOS, from https://images.unsplash.com/photo-<id>?w=4000 :
 #   latteB 1512568400610-62da28bc8a13    bun2  1594212699903-ec8a3eca50f5    bacon 1606851682837-019baf2e8da4
 #   lettuce 1622206151226-18ca2c9ab4a1   egg   1525351484163-7529414344d8    beans 1447933601403-0c6688de566e
-# usage: textures.py bun egg bacon leaf bed latte beans
+# usage: textures.py bed latte beans      (the others were for an older sandwich scene)
 import numpy as np,cv2,sys,os
 os.makedirs('tex',exist_ok=True)
 from scipy import ndimage as I

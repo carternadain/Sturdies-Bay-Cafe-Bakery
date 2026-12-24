@@ -231,7 +231,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 /* ---------- Reels: pinned shots that play as you scroll (reel.js) ---------- */
 .scene { position: relative; }
 .hero { z-index: 2; }
-.reel-stage, .crossing-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+.reel-stage, .crossing-stage, .menu-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 .covered { visibility: hidden; }     /* fully behind the next scene: no need to draw it */
 .reel canvas, .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .reel canvas.ready, .crossing canvas.ready { opacity: 1; }
@@ -249,54 +249,27 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .beat h2 { font-size: clamp(3.2rem, 6.6vw, 6.8rem); }
 .beat p { margin-top: 20px; max-width: 17em; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
 
-/* Breakfast and the menu: one pinned counter. Breakfast fades in over the milk (white into paper), the sandwich
-   comes apart, closes and moves aside (--a) for its list; then the counter slides on to coffee and baking (--t: 0, 1, 2)
-   and away as dusk fades in on top. --v is how far the scene has scrolled, in vh (0 to 640); .stop marks where the menu links land. */
-.stack { height: 740vh; margin-top: -150vh; }
-.stop { position: absolute; left: 0; top: 255vh; }
-.stop:nth-child(2) { top: 388vh; }
-.stop:nth-child(3) { top: 525vh; }
-.stack .reel-stage { padding-left: var(--rail); container-type: inline-size;
-  --v: calc(var(--p, 0.4) * 640);
-  --a1: clamp(0, (var(--v) - 165) / 60, 1); --a: calc(var(--a1) * var(--a1) * (3 - 2 * var(--a1)));
-  --g1: clamp(0, (var(--v) - 285) / 70, 1); --g2: clamp(0, (var(--v) - 420) / 70, 1); --g3: clamp(0, (var(--v) - 552) / 56, 1);
-  --t: calc(var(--g1) * var(--g1) * (3 - 2 * var(--g1)) + var(--g2) * var(--g2) * (3 - 2 * var(--g2)) + var(--g3) * var(--g3) * (3 - 2 * var(--g3))); }
-.stack .reel-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--v) / 50); }
-.stack .reel-stage::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--rail) * 1.12); background: linear-gradient(90deg, var(--paper) 84%, rgb(251 251 247 / 0)); opacity: var(--a); pointer-events: none; }
-.counter { position: absolute; inset: 0 0 0 var(--rail); }
-.plate { position: absolute; inset: 0; --d: calc(var(--i) - var(--t)); transform: translateX(calc(var(--d) * 100%));
-  display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 0.86fr); gap: 0 clamp(20px, 4cqw, 72px); --word: min(22.5cqw, 42vh); --top: 9vh;
-  padding: calc(var(--top) + var(--word) * 0.86) var(--gutter) calc(clamp(64px, 11vh, 104px) + var(--bar)); }
-.plate h2 { position: absolute; inset: var(--top) 0 auto; text-align: center; font-size: var(--word); white-space: nowrap; transform: translateX(calc(var(--d) * 22cqw)); }
-.plate-shot { position: relative; margin: calc(var(--word) * -0.62) 0 -4vh calc(var(--gutter) * -0.7); transform: translateX(calc(var(--d) * 16cqw)); }
-.plate-list { grid-column: 2; align-self: center; position: relative; }
-.plate-list ul { list-style: none; margin: 0; padding: 0; }
-.plate-list li {
-  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px;
-  padding-block: clamp(3px, 0.95vh, 11px);
-  border-bottom: 1px solid var(--rule);
-  font-size: clamp(1.1rem, min(2.35cqw, 3.2vh), 2.1rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.01em;
-}
-.plate-list small { font-size: max(0.88rem, 0.62em); font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
-.plate-list p { margin-top: clamp(8px, 2vh, 20px); font-size: 1rem; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
-.plate-list a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
-/* the first plate: enters over the milk, and its list arrives once the sandwich has made room */
-.plate:first-child h2, .plate > canvas.ready { opacity: calc((var(--v) - 34) / 24); transition: none; }
-.plate:first-child h2 { transform: translate(calc(var(--d) * 22cqw), calc(max(0, 67 - var(--v)) * 0.23vh)); }
-.plate > canvas { inset: 3% 0 11%; height: 86%; width: auto; aspect-ratio: 4 / 5; max-width: 100%; margin-inline: auto;     /* no wider than the picture: empty pixels cost as much as full ones */
-  transform: translate(calc(var(--a) * var(--aside-x, -25cqw) + var(--d) * 16cqw), calc(max(0, 67 - var(--v)) * 0.23vh + var(--a) * var(--aside-y, 12vh))) scale(calc(1 - var(--a) * 0.12)); }
-.plate:first-child .plate-list { opacity: calc(var(--a) * 2.4 - 1.4); transform: translateY(calc((1 - var(--a)) * 60px)); }
-.plate-lead { position: absolute; inset: auto var(--gutter) calc(clamp(24px, 5vh, 48px) + var(--bar)); text-align: center; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; font-weight: 500; text-wrap: balance; }
-.plate:first-child h2, .plate > canvas, .stack .reel-stage::before { will-change: opacity, transform; }     /* painted ahead of time, so the fade starts without a hitch */
-.plate { will-change: transform; }
-/* where you are on the counter; the line follows it */
-.plate-tabs { position: absolute; bottom: calc(clamp(16px, 3.4vh, 34px) + var(--bar)); left: calc(var(--rail) + var(--gutter)); z-index: 2; display: grid; grid-template-columns: repeat(3, 7.2rem); opacity: calc(var(--a) * 2.4 - 1.4 - var(--g3) * 3); }
-.plate-tabs a { padding: 8px 0; font-weight: 500; text-decoration: none; border-bottom: 1px solid var(--rule); }
-.plate-tabs a:hover { color: var(--magenta); }
-.plate-tabs::after { content: ""; position: absolute; left: 0; bottom: 0; width: 33.333%; height: 2px; background: var(--magenta); transform: translateX(calc(min(2, var(--t)) * 100%)); pointer-events: none; }
+/* The menu: pinned, with photos on one side and the lists on the other. It fades in over the milk (white into paper);
+   then the lists scroll by at normal speed while each photo rises over the last. --v is how far it has scrolled, in vh (0 to 395);
+   list number --i is centred at 75 + 100 * --i, and from 285 the last photo leaves with its list, before dusk comes in. */
+.menu { height: 495vh; margin-top: -150vh; scroll-margin-top: -76vh; }
+.menu-stage { --v: calc(var(--p, 0.2) * 395); }
+.menu-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--v) / 45); will-change: opacity; }
+.menu-photos { position: absolute; inset: 0 0 0 calc(var(--rail) + (100% - var(--rail)) * 0.47); transform: translateY(calc(max(0, var(--v) - 285) * -1vh)); will-change: transform; }
+.menu-photo { position: absolute; inset: 0; overflow: hidden; --r: clamp(0, (var(--v) - 8 - 88 * var(--i) - 12 * min(var(--i), 1)) / 66, 1); clip-path: inset(calc((1 - var(--r)) * 100%) 0 0); will-change: clip-path; }
+.menu-photo img { width: 100%; height: 112%; object-fit: cover; transform: translateY(calc((1 - var(--r)) * 9% - 10.7% * clamp(0, (var(--v) - 74 - 100 * var(--i)) / 100, 1))); will-change: transform; }
+.menu-text { position: absolute; inset: 0 calc((100% - var(--rail)) * 0.53) 0 var(--rail); overflow: hidden; opacity: calc((var(--v) - 24) / 26); transform: translateY(calc(max(0, var(--v) - 285) * -1vh)); }
+.menu-roll { height: 100%; transform: translateY(calc((75 - min(var(--v), 285)) * 1%)); will-change: transform; }
+.menu-group { height: 100%; display: grid; align-content: center; padding-inline: var(--gutter); }
+.menu-group h2 { font-size: clamp(3.4rem, min(7.4vw, 13vh), 8.5rem); margin-bottom: 0.26em; }
+.menu-group ul { list-style: none; margin: 0; padding: 0; }
+.menu-group li { font-size: clamp(1.25rem, min(2.3vw, 4.4vh), 2.7rem); font-weight: 500; line-height: 1.42; letter-spacing: -0.012em; }
+.menu-group small { margin-left: 0.5em; font-size: max(0.92rem, 0.5em); font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
+.menu-group p { margin-top: 1.4em; max-width: 26em; color: var(--ink-soft); line-height: 1.5; text-wrap: pretty; }
+.menu-group a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 
-/* Dusk over the bay fades in over the end of the counter, then goes to haze. The sky is pale, so the text is ink. */
-.mural { height: 385vh; margin-top: -155vh; scroll-margin-top: -105vh; /* its link lands once the whales are in view */ pointer-events: none; /* it waits, unseen, over the counter's links */ --haze: #f6e9da; }
+/* Dusk over the bay fades in over the end of the menu, then goes to haze. The sky is pale, so the text is ink. */
+.mural { height: 385vh; margin-top: -155vh; scroll-margin-top: -105vh; /* its link lands once the whales are in view */ pointer-events: none; /* it waits, unseen, over the menu's links */ --haze: #f6e9da; }
 .mural .reel-stage { opacity: calc(var(--p, 1) * 5.2); will-change: opacity; }
 .mural .reel-stage::before { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 60%; background: linear-gradient(rgb(251 251 247 / 0.7), rgb(251 251 247 / 0)); opacity: calc(1.5 - var(--p, 1) * 3.8); pointer-events: none; }
 .mural .reel-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--haze); opacity: calc((var(--p, 0) - 0.645) * 8.67); pointer-events: none; }
@@ -309,24 +282,21 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .is-still .reel-stage { position: relative; height: min(900px, 100vh); opacity: 1 !important; }
 .coffee.is-still { margin-top: var(--space); }
 .is-still .reel-stage::before { display: none; }
+.is-still canvas, .coffee.is-still .reel-stage::after, .is-still .crossing-stage::after { -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
+.menu.is-still { height: auto; margin-top: 0; scroll-margin-top: 0; }
+.is-still .menu-stage { position: relative; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding-left: var(--rail); }
+.is-still .menu-stage::before { display: none; }
+.is-still .menu-photos, .is-still .menu-text, .is-still .menu-roll { display: contents; }
+.is-still .menu-photo { position: relative; grid-area: calc(var(--i) + 1) / 2; height: 86vh; clip-path: none; }
+.is-still .menu-photo img { height: 100%; transform: none; }
+.is-still .menu-group { grid-area: calc(var(--i) + 1) / 1; height: auto; }
 .mural.is-still { margin-top: var(--space); scroll-margin-top: 0; }
-.stack.is-still { margin-top: 0; }
-.stack.is-still .reel-stage { height: auto; overflow: clip; padding-left: 0; container-type: normal; }
-.stack.is-still .reel-stage::after, .stack.is-still .plate-tabs, .stack.is-still .plate-lead { display: none; }
-.stack.is-still .counter { position: relative; inset: 0; }
-.stack.is-still .plate { position: relative; transform: none; --word: min(20vw, 10rem); padding: var(--space) var(--gutter) 0 calc(var(--rail) + var(--gutter)); grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 0.86fr); row-gap: 24px; container-type: inline-size; }
-.stack.is-still .plate > * { position: relative; inset: 0; margin: 0; transform: none; opacity: 1; }
-.stack.is-still .plate h2 { grid-column: 1 / -1; text-align: left; }
-.stack.is-still .plate > canvas, .stack.is-still .plate-shot { grid-column: 1; width: 100%; height: auto; max-height: 70vh; aspect-ratio: 5 / 4; opacity: 1; }
-.stack.is-still .plate > canvas { transform: scale(1.6); }
-.stack.is-still .stop { top: 0; }
 .coffee.is-still .reel-stage::after { opacity: 1; }
 .mural.is-still .reel-stage::after { display: none; }
 .is-still .mural-text { opacity: 1; }
 .mural.is-still canvas { transform: none; }
 /* no movement: the pictures simply fade out at their edges */
 .coffee.is-still .reel-stage, .is-still .crossing-stage { background: none; }
-.is-still:not(.stack) canvas, .coffee.is-still .reel-stage::after, .is-still .crossing-stage::after { -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
 .coffee.is-still .reel-text { align-content: center; gap: 28px; }
 .coffee.is-still .beat { grid-area: auto; }
 .coffee.is-still .beat h2 { font-size: 2.6rem; }
@@ -423,7 +393,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .rail::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(rgb(251 251 247 / 0.97) 66%, rgb(251 251 247 / 0)); transition: opacity 0.35s ease; pointer-events: none; }
   .rail.over::before { opacity: 0; }
   .hero-sea::after { width: 100%; height: 110px; background: linear-gradient(rgb(251 251 247 / 0.9) 45%, rgb(251 251 247 / 0)); }
-  .plate { --top: max(9vh, 62px); }
   .mural-text, .crossing-text { padding-top: calc(60px + clamp(14px, 3vh, 36px)); }
   .rail-logo br { display: none; }
   .rail-logo { align-items: center; font-size: 1.05rem; }
@@ -442,8 +411,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .map { min-height: 0; aspect-ratio: 4 / 3; }
 }
 @media (max-width: 520px) {
-  .stack.is-still .plate { grid-template-columns: minmax(0, 1fr); }
-  .stack.is-still .plate-list { grid-row: auto; }
   :root { --bar: calc(76px + env(safe-area-inset-bottom, 0px) + 100lvh - 100svh); }
   .hero h1 { font-size: min(4.2rem, 17vw); }
   .rail { flex-wrap: wrap; gap: 0 8px; }
@@ -466,8 +433,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .mark.is-light { top: -64px; height: 64px; }
   .mural-text h2 { font-size: min(3.2rem, 14vw); }
   .mural-text p { margin-top: 12px; }
-  .plate { --top: max(9vh, 84px); }
-  .plate-lead { bottom: calc(var(--bar) + 12px); }
   .crossing-credit { right: 0; left: 0; bottom: calc(var(--bar) - 4px); text-align: center; font-size: 0.68rem; }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
@@ -478,16 +443,18 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 
 /* Upright screens: the coffee text sits above the cup */
 @media (max-aspect-ratio: 1/1) {
-  /* the counter, stacked: word, picture, list */
-  .stack:not(.is-still) .plate { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); padding: calc(var(--top) + var(--word) * 0.9) var(--gutter) calc(var(--bar) + 52px); }
-  .stack:not(.is-still) .plate-shot { margin: calc(var(--word) * -0.12) -8px 4px; }
-  .plate-list { grid-column: 1; grid-row: 2; align-self: end; }
-  .stack:not(.is-still) .plate > canvas { inset: max(12%, 100px) 0 auto; height: 64%; --aside-x: 0px; --aside-y: min(1vh, (100vh - 780px) * 0.32); }
-  .plate-list li { padding-block: clamp(2px, 0.72vh, 8px); font-size: clamp(1rem, 2.2vh, 1.55rem); }
-  .plate-tabs { inset: auto var(--gutter) calc(var(--bar) + 2px); grid-template-columns: repeat(3, 1fr); font-size: 0.95rem; }
-  .plate-tabs a { text-align: center; }
   .reel-text { align-items: start; padding-top: calc(60px + clamp(14px, 4vh, 44px)); }
   .coffee .reel-stage::after { background: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0) 52%); }
+  /* the menu: photo on top, the lists scroll by underneath */
+  .menu-stage { --shot: 44vh; --under: 0px; }
+  .menu-photos { inset: 0 0 auto var(--rail); height: var(--shot); }
+  .menu-text { inset: var(--shot) 0 var(--bar) var(--rail); -webkit-mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent, #000 22px, #000 calc(100% - 22px), transparent); }
+  .menu-group h2 { font-size: clamp(2.6rem, 7.4vh, 6rem); margin-bottom: 0.18em; }
+  .menu-group li { font-size: clamp(1rem, 2.5vh, 1.9rem); line-height: 1.42; }
+  .menu-group p { margin-top: 0.9em; }
+  .is-still .menu-stage { grid-template-columns: minmax(0, 1fr); padding-left: var(--rail); }
+  .is-still .menu-photo { grid-area: calc(var(--i) * 2 + 1) / 1; height: 56vh; }
+  .is-still .menu-group { grid-area: calc(var(--i) * 2 + 2) / 1; padding-block: 32px 56px; }
   .mural-text p { font-size: 1.02rem; line-height: 1.42; }
   .coffee.is-still .reel-text { align-content: start; gap: 14px; }
   .coffee.is-still .beat h2 { font-size: 2rem; }
@@ -499,6 +466,11 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .mural-text, .crossing-text { padding-top: 20px; }
   .mural-text h2 { font-size: 2.2rem; }
   .mural-text p { margin-top: 8px; max-width: none; font-size: 0.9rem; line-height: 1.35; }
+  .menu-group h2 { font-size: 2.8rem; margin-bottom: 0.2em; }
+  .menu-group ul { columns: 2; column-gap: 20px; }
+  .menu-group li { font-size: 1.05rem; break-inside: avoid; }
+  .menu-group small { display: block; margin: -0.3em 0 0.2em; font-size: 0.82rem; }
+  .menu-group p { margin-top: 0.7em; font-size: 0.92rem; }
   .beat h2 { font-size: 2.8rem; }
   .beat p { margin-top: 10px; }
   .crossing-text h2 { font-size: 2.4rem; }
@@ -508,15 +480,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 
 @media (max-height: 520px) and (max-width: 860px) {
   .mural-text, .crossing-text { padding-top: 58px; }
-  .plate > canvas { inset: 14% 0 auto; height: 72%; }
-  .plate-lead { bottom: 14px; }
-  .plate { --word: min(22.5cqw, 34vh); padding-bottom: 14px; }
-  .plate-list ul { columns: 2; column-gap: 24px; }
-  .plate-list li { font-size: 0.95rem; padding-block: 5px; break-inside: avoid; }
-  .plate-list small { font-size: 0.78rem; }
-  .plate-list p { font-size: 0.88rem; margin-top: 6px; }
-  .plate-tabs { display: none; }
-  .plate-shot { margin-top: calc(var(--word) * -0.2); }
 }
 
 /* ---------- Scroll effects (browsers with scroll-driven animations) ----------

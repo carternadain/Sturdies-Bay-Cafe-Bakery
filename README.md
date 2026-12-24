@@ -9,8 +9,9 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
 | `flow.js` | Makes it one continuous journey: tells `styles.css` how far through each scene you are, so scenes melt into each other, and turns the menu light or dark to suit |
-| `reel.js` | The coffee, menu and J pod scenes: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
-| `images/reel/` | One folder per scene or dish (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json`. `front/` holds the coffee cup as its own layer |
+| `reel.js` | The coffee and J pod scenes: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
+| `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json`. `front/` holds the coffee cup as its own layer |
+| `images/menu/` | The three menu photos, each in two sizes |
 | `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`), exact motion (`where.py`) and packing (`pack.py`). Not needed to run the site |
 | `crossing.js` | The ferry crossing: moves through the views in `images/crossing/` as you scroll, builds the in-between views on the graphics chip, and places the labels |
 | `images/crossing/` | The flight itself: `wide/` for computers, `tall/` for phones (every second frame), `flight.json` for camera and ferry positions, `terrain.bin` for land heights |
@@ -33,15 +34,18 @@ Once hours are set, the site:
 ## Editing the menu
 
 The three lists (Breakfast, Coffee, Baking) are plain lines in `index.html`: look for
-`plate-list` and copy, change or delete an `<li>`. Coffee has eight lines, which is about as
+`menu-group` and copy, change or delete an `<li>`. Coffee has eight lines, which is about as
 many as fit on a small phone.
 
 ## Pictures
 
-The coffee, sandwich, cinnamon bun and whales are 3D renders, not photos of the bakery. The bun, bacon, egg,
-lettuce, latte, beans and cinnamon bun wear surfaces cut from free Unsplash photos (listed in
-`tools/reel/textures.py` and `buntex.py`). The sandwich shows egg, cheese, bacon and lettuce on a bun; change
-`tools/reel/sandwich.py` if the real one is different.
+The coffee scene, whales and ferry flight are 3D renders. The latte and beans wear surfaces cut from free
+Unsplash photos (listed in `tools/reel/textures.py`).
+
+The menu photos are stock photos from Unsplash, not the bakery's own food: breakfast 1539252554453-80ab65ce3586,
+coffee 1510972527921-ce03766a1cf1, baking 1509365465985-25d11c17e812 (`https://images.unsplash.com/photo-<id>`).
+To use real ones, save each as an upright webp 1500 and 840 pixels wide under a new name in `images/menu/` and
+change the names in `index.html`.
 
 Pictures are cached for a week, so put replacements under a new name or folder.
 
@@ -66,7 +70,6 @@ search results point to the right place.
 - Real opening hours (goes in `config.js`)
 - Instagram handle and Facebook page (go in `config.js`)
 - A photo of the J pod mural, and confirmation it's OK to credit Tasli Shaw by name
-- Photos of the bakery
-- What goes in the breakfast sandwich, so the picture matches
+- Photos of the bakery and its own sandwiches, coffee and baking, to replace the stock ones on the menu
 - Lunch items to list on the menu, and prices if wanted
 - Confirm phone (250) 539-0094 and address 44 Madrona Drive

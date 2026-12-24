@@ -12,8 +12,6 @@ im=[np.array(Image.open(f)) for f in F]; im=[np.dstack([lift[a[...,:3]],a[...,3:
 if use[-1]!=len(F)-1: use.append(len(F)-1)
 H,W=im[0].shape[:2]; alpha=im[0].shape[2]==4
 front=name.endswith('-front')
-for x in im if alpha and name.startswith('sandwich') else []:      # crumbs of lettuce floating free of everything else
-    n,lab,st,_=cv2.connectedComponentsWithStats((x[...,3]>8).astype(np.uint8)); x[np.isin(lab,[i for i in range(1,n) if st[i,4]<500])]=0
 def gray(a):   # for measuring movement: transparent pictures go over a flat blue so edges stand out
     a=a.astype(np.float32)
     if alpha: k=a[...,3:]/255; a=a[...,:3]*k+np.array([90,110,150.])*(1-k)
