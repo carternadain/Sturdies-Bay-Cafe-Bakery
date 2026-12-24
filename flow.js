@@ -4,7 +4,6 @@
 
    data-dark="a,b"  the part of the scene (in --p) that is dark behind the menu
    data-clear="p"   from this point the phone's top bar goes see-through (before it, text is still sliding under)
-   data-in="a,b"    a menu photo slides in between these points (in the menu's --v, 0 to 315, see styles.css)
    data-join="k"    the scene pins on top of the one before and fades in over the first 1/k of its scroll */
 (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, clamp = x => Math.min(1, Math.max(0, x));
@@ -21,8 +20,9 @@
     if (now === here) return; here = now;
     parts.forEach(p => p.link && (p === now ? p.link.setAttribute('aria-current', 'true') : p.link.removeAttribute('aria-current')));
   }
-  /* Menu photos: only the one sliding in needs its soft edge, and one that is out of sight is not drawn at all. */
-  const photos = still ? [] : [...document.querySelectorAll('.menu-photo')].map(el => ({ el, span: el.dataset.in.split(',').map(Number) }));
+  /* Menu photos: only the one sliding in needs its soft edge, and one that is out of sight is not drawn at all.
+     Each slides in between two points of the menu's --v (0 to 315, see styles.css). */
+  const photos = still ? [] : [...document.querySelectorAll('.menu-photo')].map((el, i) => ({ el, span: [[32, 76], [108, 174], [196, 262]][i] }));
   function show(v) {
     const shown = photos.map(({ span: [a, b] }) => clamp((v - a) / (b - a)));
     photos.forEach(({ el }, i) => {
