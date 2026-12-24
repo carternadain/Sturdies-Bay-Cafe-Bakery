@@ -266,11 +266,11 @@ main { margin-left: var(--rail); }
 
 .coffee { margin-top: var(--space); background: #000; }
 .coffee .reel-stage { background: #000; color: #fff; }
-.coffee .reel-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.72), rgb(0 0 0 / 0.35) 42%, rgb(0 0 0 / 0) 66%); pointer-events: none; }
+.coffee .reel-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.55) 36%, rgb(0 0 0 / 0) 62%); pointer-events: none; }
 .reel-text { position: absolute; inset: 0; z-index: 2; display: grid; align-items: center; pointer-events: none; }
 .beat { grid-area: 1 / 1; max-width: 27rem; }
-.beat h2 { font-size: clamp(3.2rem, 7.4vw, 6.8rem); }
-.beat p { margin-top: 20px; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
+.beat h2 { font-size: clamp(3.2rem, 6.6vw, 6.8rem); }
+.beat p { margin-top: 20px; max-width: 17em; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
 
 .stack { height: 300vh; }
 .stack .reel-stage { text-align: center; container-type: inline-size; }
