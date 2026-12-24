@@ -1,14 +1,18 @@
-import json,numpy as np,flight as f
-z=np.load(f.D+'/z.npy')
-SP=dict(galiano=(475300,5413300),mayne=(478900,5411900),pass_=(476200,5411800),bakery=(476640,5414030))
-out={}
-for nm,por,n,W,H in (('wide',False,80,1280,720),('tall',True,64,576,1024)):
-    o={k.strip('_'):[] for k in SP}
+# camera, ferry and terrain data the page needs to build the views between frames
+import json,sys,numpy as np,flight as f
+from scipy import ndimage as I
+OE,ON=476975,5413740; O=sys.argv[1]
+z=np.load(f.D+'/z.npy'); z=np.maximum(z,0)+I.gaussian_filter(np.load(f.D+'/forest.npy').astype(np.float32),1)*20*(z>0)
+E0,N1,ST,NX,NY=469000,5419000,60,217,250
+r=((5427000-(N1-np.arange(NY)*ST))/10).astype(int); c=((E0+np.arange(NX)*ST-458000)/10).astype(int)
+h=I.uniform_filter(z,5)[np.ix_(r,c)]; print('highest',h.max()); np.clip(np.round(h/2),0,255).astype(np.uint8).tofile(O+'/terrain.bin')
+out=dict(terrain=dict(x=E0-OE,y=N1-ON,step=ST,nx=NX,ny=NY,unit=2),places={k:[e-OE,n-ON,round(float(z[int((5427000-n)/10),int((e-458000)/10)]))] for k,(e,n) in dict(galiano=(475300,5413300),mayne=(478900,5411900),bakery=(476640,5414030)).items()})
+out['places']['pass']=[476200-OE,5411800-ON,0]
+for nm,por,n,w,hh in (('wide',False,80,1280,720),('tall',True,64,576,1024)):
+    v=[]
     for i in range(n):
-        s=f.shot(i/(n-1),'',por); c=np.array(s['cam']); l=np.array(s['look']); d=l-c; d/=np.linalg.norm(d); r=np.cross(d,[0,0,1]); r/=np.linalg.norm(r); u=np.cross(r,d); F=s['lens']/36*max(W,H)
-        for k,(e,nn) in SP.items():
-            h=max(0,float(z[int((5427000-nn)/10),int((e-458000)/10)])); v=np.array([e,nn,h+(14 if k!='pass_' else 0)])-c; q=v@d
-            o[k.strip('_')].append([round(.5+F*(v@r)/q/W,4),round(.5-F*(v@u)/q/H,4)] if q>0 else [-9,-9])
-    out[nm]=o
-import sys; json.dump(out,open(sys.argv[1],'w'),separators=(',',':'))
-for k in out['wide']: print(k,out['wide'][k][::20]+[out['wide'][k][-1]],out['tall'][k][-1])
+        s=f.shot(i/(n-1),'',por); a=s['cam']; l=s['look']; q=s['ferry']
+        v.append([round(x,1) for x in (a[0]-OE,a[1]-ON,a[2],l[0]-OE,l[1]-ON,l[2])]+[round(s['lens']/36*max(w,hh),1)]+[round(q[0]-OE,1),round(q[1]-ON,1),round(float(np.unwrap(np.radians([0,q[2]]))[1]),4)])
+    H=np.unwrap([x[9] for x in v]); [x.__setitem__(9,round(float(y),4)) for x,y in zip(v,H)]
+    out[nm]=dict(w=w,h=hh,frames=v)
+json.dump(out,open(O+'/flight.json','w'),separators=(',',':'))

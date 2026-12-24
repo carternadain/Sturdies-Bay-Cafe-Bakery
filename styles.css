@@ -265,7 +265,7 @@ main { margin-left: var(--rail); }
 .pod .ripple { fill: none; stroke: var(--shallow); stroke-width: 1; opacity: 0.4; }
 
 /* ---------- Crossing: pinned flight over the islands (crossing.js) ---------- */
-.crossing { height: 420vh; }
+.crossing { height: 360vh; }
 .crossing-stage { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; background: #14232d; color: #fff; }
 .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
 .crossing canvas.ready { opacity: 1; }
@@ -279,7 +279,7 @@ main { margin-left: var(--rail); }
 .crossing-text li { grid-area: 1 / 1; max-width: 26em; text-wrap: balance; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s ease; }
 .crossing-text li.on { opacity: 1; transform: none; }
 /* A label's bottom left corner is its spot on the ground; the line runs up from there. */
-.mark { position: absolute; left: 0; top: -72px; height: 72px; z-index: 1; padding-left: 10px; border-left: 1px solid rgb(255 255 255 / 0.85); font-size: 0.95rem; font-weight: 500; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 8px rgb(8 18 26 / 0.8); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
+.mark { will-change: transform; position: absolute; left: 0; top: -72px; height: 72px; z-index: 1; padding-left: 10px; border-left: 1px solid rgb(255 255 255 / 0.85); font-size: 0.95rem; font-weight: 500; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 8px rgb(8 18 26 / 0.8); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
 .mark.on { opacity: 1; }
 .mark.is-light { top: -104px; height: 104px; padding: 0; border-left: 2px solid var(--magenta); }
 .mark.is-light { font-size: 1.05rem; font-weight: 700; }
