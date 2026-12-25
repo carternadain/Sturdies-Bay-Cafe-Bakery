@@ -5,17 +5,11 @@ Sturdies Bay Bakery on Galiano Island, BC.
 
 | File | What it is |
 |---|---|
-| `index.html` | The page: chart hero, coffee, menu, mural, the ferry crossing, visit details |
+| `index.html` | The page: chart header, coffee, breakfast, baking, mural, the ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
-| `flow.js` | Makes it one continuous journey: tells `styles.css` how far through each scene you are, so scenes melt into each other, and turns the menu light or dark to suit |
-| `reel.js` | The coffee scene: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
-| `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json`. `front/` holds the coffee cup as its own layer |
-| `images/menu/` | The three menu photos, each in two sizes |
-| `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`), exact motion (`where.py`) and packing (`pack.py`). Not needed to run the site |
-| `crossing.js` | The ferry crossing: moves through the views in `images/ferry/` as you scroll, builds the in-between views on the graphics chip, draws the ferry and its wake live in 3D, and places the labels |
-| `images/ferry/` | The flight itself: `wide-sea/` for computers, `tall-sea/` for phones (every second frame, without the ferry), `flight.json` for camera and ferry positions, `terrain.bin` for land heights, `ferry.bin` for the 3D ferry. `wide/` and `tall/` have the ferry in the picture, for browsers that can't draw 3D |
-| `tools/crossing/` | How the frames were made (Blender, satellite photo, terrain). Not needed to run the site |
+| `chart.js` | Draws everything below the header as one sea chart: the water behind the page, the food and drink as islands, the whales, the ferry and its line, and the two maps. It draws in small pieces, a few screens ahead, so scrolling stays smooth |
+| `islands.js` | Land heights around Active Pass and the ferry's route, used by the two maps |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
 | `og-image.png` | Image shown when the link is shared in texts and social apps |
 | `favicon.svg`, `apple-touch-icon.png` | Browser tab and phone home-screen icons |
@@ -33,25 +27,18 @@ Once hours are set, the site:
 
 ## Editing the menu
 
-The three lists (Breakfast, Coffee, Baking) are plain lines in `index.html`: look for
-`menu-group` and copy, change or delete an `<li>`. Coffee has eight lines, which is about as
-many as fit on a small phone.
+The three lists (Coffee, Breakfast, Baking) are plain lines in `index.html`: copy, change or
+delete an `<li>`. The page makes room by itself.
 
-## Pictures
+## The drawings
 
-The coffee scene and ferry flight are 3D renders. The latte and beans wear surfaces cut from free
-Unsplash photos (listed in `tools/reel/textures.py`).
+There are no pictures to download: `chart.js` draws everything in the browser. The food and drink are in the list
+called `ISLES`, each with its shapes, colours and labels. They are guesses at what the bakery serves (the
+sandwich has egg, cheese, tomato and lettuce), so correct them there.
 
-The orca in `images/orca/` is a real photo from Johnstone Strait, BC, by Winky (Wikimedia Commons, CC BY 2.0, so the credit on the page has to
-stay). `tools/orca-layers.py` cut it into layers (the bay with the whale and two boats painted out, the whale, its splash) so the whale can
-surface as you scroll. It is not a J pod whale.
-
-The menu photos are stock photos from Unsplash, not the bakery's own food: breakfast 1539252554453-80ab65ce3586,
-coffee 1510972527921-ce03766a1cf1, baking 1509365465985-25d11c17e812 (`https://images.unsplash.com/photo-<id>`).
-To use real ones, save each as an upright webp 1500 and 840 pixels wide under a new name in `images/menu/` and
-change the names in `index.html`.
-
-Pictures are cached for a week, so put replacements under a new name or folder.
+The maps use real terrain, with the coastline taken from a Copernicus Sentinel-2 satellite picture (August 2025); the
+credit in the footer has to stay. The scripts that fetched the data are in the git history
+(`git show 4573618:tools/crossing/get.py`), along with the earlier photo and 3D versions of the site.
 
 ## Preview locally
 
@@ -74,6 +61,6 @@ search results point to the right place.
 - Real opening hours (goes in `config.js`)
 - Instagram handle and Facebook page (go in `config.js`)
 - A photo of the J pod mural, and confirmation it's OK to credit Tasli Shaw by name
-- Photos of the bakery and its own sandwiches, coffee and baking, to replace the stock ones on the menu
+- What goes in the breakfast sandwich and what baking is usually in, so the drawings match
 - Lunch items to list on the menu, and prices if wanted
 - Confirm phone (250) 539-0094 and address 44 Madrona Drive

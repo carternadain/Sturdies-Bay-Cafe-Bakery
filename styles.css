@@ -1,5 +1,4 @@
-/* Layout: one column of full-width scenes behind a see-through menu. Scenes overlap and melt into
-   each other: flow.js sets --p (0 to 1) on each one as you scroll, and the fades below follow it. */
+/* Layout: the whole page is one sea chart (.sea, drawn by chart.js) with the words and drawings lying on top. */
 :root {
   /* Nautical chart palette */
   --paper: #fbfbf7;     /* deep water / chart paper */
@@ -18,7 +17,6 @@
   --rail: 230px;
   --gutter: clamp(16px, 4vw, 56px);
   --space: clamp(72px, 10vw, 140px);
-  --bar: 0px;           /* phones: room for the buttons at the bottom of the screen */
 }
 
 * { box-sizing: border-box; }
@@ -100,12 +98,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .rail-nav a:hover { color: var(--magenta); }
 .rail-nav a[aria-current] { color: var(--ink); }
 .rail-logo, .rail-foot, .rail-foot a { transition: color 0.35s ease; }
-/* over a dark scene */
-.on-dark, .on-dark .rail-nav a, .low-dark .rail-foot, .low-dark .rail-foot a, .on-dark .status { color: #fff; }
-.on-dark .rail-nav a:hover { color: #ff9ad8; }
-.on-dark .flare { fill: #ff8fd3; }
-.low-dark .rail-foot { text-shadow: 0 1px 6px rgb(0 0 0 / 0.7); }
-/* sits in the margin, so nothing moves when the section changes */
 .rail-nav a[aria-current]::before { content: ""; position: absolute; left: -28px; top: 9px; bottom: 9px; width: 4px; background: var(--magenta); }
 
 /* Open / closed badge (shown once hours are set in config.js) */
@@ -139,9 +131,12 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 }
 .rail-foot a { color: var(--ink); text-decoration: none; }
 
+/* keeps the menu readable over the chart */
+.rail::after { content: ""; position: absolute; inset: 0 -60px 0 0; z-index: -1; background: linear-gradient(90deg, rgb(251 251 247 / .9) 50%, rgb(251 251 247 / 0)); pointer-events: none; }
+
 /* ---------- Hero ---------- */
 .hero {
-  position: relative;
+  position: relative; z-index: 2;
   height: clamp(520px, 90vh, 940px);
 }
 /* the chart dissolves into the paper it is printed on */
@@ -216,183 +211,66 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 }
 .text-link:hover { color: var(--magenta); }
 
-/* ---------- Sections ---------- */
-.section-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 24px clamp(24px, 5vw, 64px);
-  align-items: end;
-  margin-bottom: 48px;
-}
-.section-head p { color: var(--ink-soft); max-width: 32em; }
+/* ---------- The chart, and the ferry line down it ---------- */
+body { overflow-x: clip; }
+main { position: relative; overflow-x: clip; }
+.sea, .line { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
+.sea canvas { position: absolute; left: 0; max-width: none; }
+.sea canvas, .isle canvas, #map, #harbour { opacity: 0; transition: opacity 0.45s ease; }
+canvas.ready { opacity: 1 !important; }
+.line { z-index: 1; overflow: visible; }
+.line > path { fill: none; stroke: var(--magenta); stroke-width: 1.6; stroke-dasharray: 9 6; opacity: 0.8; }
 
-.visit { position: relative; z-index: 2; padding-top: var(--space); scroll-margin-top: 56px; }
+/* ---------- Menu: each list beside its island ---------- */
+.stop { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: clamp(40px, 9vw, 150px); align-items: center; min-height: 100vh; padding-block: 60px; }
+.stop.flip { grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.8fr); }
+.stop.flip > .isle { order: -1; }
+.isle { position: relative; width: 100%; }
+.isle canvas { position: absolute; max-width: none; pointer-events: none; }
+[data-isle=coffee] { aspect-ratio: 1; }
+[data-isle=breakfast] { aspect-ratio: 1 / 0.96; }
+[data-isle=baking] { aspect-ratio: 1 / 1.02; }
+.words { justify-self: start; }
+.words h2 { margin-bottom: 0.22em; }
+.words ul { list-style: none; margin: 0; padding: 0; font-size: 1.45rem; line-height: 1.5; font-weight: 500; }
+.words small { margin-left: 0.5em; font-size: 0.9rem; font-weight: 400; color: var(--ink-soft); }
+.words p { margin-top: 18px; color: var(--ink-soft); max-width: 22em; }
+.words p a { color: var(--ink); text-decoration-color: var(--magenta); text-underline-offset: 4px; }
+a[href^="tel:"] { white-space: nowrap; }
 
-/* ---------- Reels: pinned shots that play as you scroll (reel.js) ---------- */
-.scene { position: relative; }
-.hero { z-index: 2; }
-.reel-stage, .crossing-stage, .menu-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
-.covered { visibility: hidden; }     /* fully behind the next scene: no need to draw it */
-.reel canvas, .crossing canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
-.reel canvas.ready, .crossing canvas.ready { opacity: 1; }
-.reel-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.reel [data-show] { opacity: 0; transform: translateY(16px); transition: opacity 0.45s ease, transform 0.45s ease; }
-.reel [data-show].on { opacity: 1; transform: none; }
+/* ---------- Mural ---------- */
+.mural { position: relative; z-index: 2; height: max(108vh, 700px); }
+.mural-text { position: relative; padding-top: clamp(40px, 9vh, 110px); }
+.mural-text p { max-width: 33em; margin-top: 20px; }
+#pod { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-/* Coffee. The paper lifts to show it is the side of a white cup; at the end the camera dives into the milk. */
-.coffee { height: 440vh; margin-top: max(-28vh, -240px); }
-.coffee .reel-stage { background: #000; color: #fff; }
-.coffee .reel-stage::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--paper); opacity: calc(1 - var(--p, 1) * 11); pointer-events: none; }
-.coffee .reel-stage::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.6) 34%, rgb(0 0 0 / 0) 62%); opacity: min(var(--p, 0.5) * 14 - 0.7, 17 - var(--p, 0.5) * 19); pointer-events: none; }
-.reel-text { position: absolute; inset: 0; z-index: 2; display: grid; align-items: center; pointer-events: none; }
-.beat { grid-area: 1 / 1; max-width: 27rem; }
-.beat h2 { font-size: clamp(3.2rem, 6.6vw, 6.8rem); }
-.beat p { margin-top: 20px; max-width: 17em; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; text-wrap: balance; }
-
-/* The menu: pinned, with photos on one side and the lists on the other. The coffee melts fully into paper first (by 34),
-   then the lists scroll by at normal speed while each photo washes in over the last with a soft edge. --v is how far it has scrolled, in vh (0 to 315);
-   list number --i is centred at 75 + 100 * --i. From 271 the last photo melts into the paper from the bottom up,
-   so it is gone before the bay scrolls in below. */
-.menu { height: 415vh; margin-top: -150vh; scroll-margin-top: -76vh; }
-.menu-stage { --v: calc(var(--p, 0.2) * 315); --melt: clamp(0, (var(--v) - 271) / 43, 1); }
-.menu-stage::before { content: ""; position: absolute; inset: 0; background: var(--paper); opacity: calc(var(--v) / 34); will-change: opacity; }
-.menu-photos { position: absolute; inset: 0 0 0 calc(var(--rail) + (100% - var(--rail)) * 0.47); overflow: hidden; }
-.menu-photos::after { content: ""; position: absolute; inset: 100% 0 auto; height: 165%; background: linear-gradient(rgb(251 251 247 / 0), rgb(251 251 247 / 0.24) 11%, rgb(251 251 247 / 0.76) 26%, var(--paper) 37%); transform: translateY(calc(var(--melt) * -98%)); will-change: transform; }
-/* each photo is a window with a soft top edge (--s, a share of its height) that slides up while the picture inside stays put:
-   only transforms change, so nothing is redrawn while scrolling. flow.js sets how far in it is (--r) */
-.menu-photo { --s: 0.2; --r: 1; position: absolute; inset: 0 0 auto; height: calc((1 + var(--s)) * 100%); overflow: hidden; --edge: linear-gradient(transparent, #000 calc(var(--s) / (1 + var(--s)) * 100%)); -webkit-mask-image: var(--edge); mask-image: var(--edge); transform: translateY(calc((1 / (1 + var(--s)) - var(--r)) * 100%)); will-change: transform; }
-.menu-photo:first-child { --s: 0.45; }
-.menu-photo.settled { -webkit-mask-image: none; mask-image: none; }
-.menu-photo.unseen { visibility: hidden; }
-.menu-photo img { width: 100%; height: calc(112% / (1 + var(--s))); object-fit: cover; transform: translateY(calc(((1 + var(--s)) * var(--r) - 1) / 1.12 * 100% - 10.7% * clamp(0, (var(--v) - 74 - 100 * var(--i)) / 100, 1))) scale(calc(1.06 - var(--r) * 0.06)); will-change: transform; }
-.menu-text { position: absolute; inset: 0 calc((100% - var(--rail)) * 0.53) 0 var(--rail); overflow: hidden; opacity: calc((var(--v) - 34) / 22); }
-.menu-roll { height: 100%; transform: translateY(calc((75 - var(--v)) * 1%)); will-change: transform; }
-.menu-group { height: 100%; display: grid; align-content: center; padding-inline: var(--gutter); }
-.menu-group h2 { font-size: clamp(3.4rem, min(7.4vw, 13vh), 8.5rem); margin-bottom: 0.26em; }
-.menu-group ul { list-style: none; margin: 0; padding: 0; }
-.menu-group li { font-size: clamp(1.25rem, min(2.3vw, 4.4vh), 2.7rem); font-weight: 500; line-height: 1.42; letter-spacing: -0.012em; }
-.menu-group small { margin-left: 0.5em; font-size: max(0.92rem, 0.5em); font-weight: 400; letter-spacing: 0; color: var(--ink-soft); }
-.menu-group p { margin-top: 1.4em; max-width: 26em; color: var(--ink-soft); line-height: 1.5; text-wrap: pretty; }
-.menu-group a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
-
-/* The bay: a real photo in layers. It scrolls up from under the menu, its sky starting as plain paper so there is no edge.
-   Then the orca surfaces: --rise goes from 0 (under water) to 1, the picture sliding up from behind the waterline, fin first.
-   At the end it goes to haze. The sky is pale, so the text is ink. */
-.mural { height: 385vh; scroll-margin-top: -100vh; --haze: #dfe6e9; }
-.mural .reel-stage { background: linear-gradient(var(--paper), #c9d5dd 46%); }
-.mural .reel-stage::before { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 60%; background: linear-gradient(var(--paper), rgb(251 251 247 / 0.66) 34%, rgb(251 251 247 / 0)); opacity: calc(1.15 - var(--p, 1) * 3.8); pointer-events: none; }
-.mural .reel-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--haze); opacity: calc((var(--p, 0) - 0.645) * 8.67); pointer-events: none; }
-.bay { --r: clamp(0, (var(--p, 0.5) - 0.03) / 0.33, 1); --rise: calc(var(--r) * var(--r) * (3 - 2 * var(--r))); --bay: max(118vw, 180vh); position: absolute; left: min(-5vw, 50vw - var(--bay) * 0.505); bottom: 0; width: var(--bay); aspect-ratio: 1280 / 490; transform: scale(calc(1 + var(--p, 0.3) * 0.2)); transform-origin: 54% 50%; will-change: transform; }
-.bay img { position: absolute; display: block; }
-.bay-view { inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
-.bay-orca { position: absolute; inset: 0; transform: translateX(calc((0.4 - var(--p, 0.4)) * 7%)); will-change: transform; }
-.bay-line { position: absolute; left: 36%; right: 34%; top: 20%; height: 37.9%; overflow: hidden; }
-.bay-whale { left: 18.05%; top: 38.76%; width: 63.8%; transform: translateY(calc((1 - var(--rise)) * 96%)) rotate(calc((1 - var(--rise)) * 7deg)); transform-origin: 66% 90%; will-change: transform; }
-.bay-splash { left: 38.28%; top: 53.47%; width: 32.03%; opacity: calc((var(--rise) - 0.12) * 1.6); will-change: opacity; }
-.mural-credit { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 0.75rem; color: rgb(18 28 34 / 0.78); opacity: calc((0.7256 - var(--p, 0.4)) * 11.15); }
-.mural-credit a { color: inherit; text-underline-offset: 2px; }
-.mural-text { position: relative; z-index: 2; padding-top: clamp(28px, 6vh, 64px); opacity: calc((0.7256 - var(--p, 0.4)) * 11.15); }
-.mural-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
-.mural-text p { margin-top: 18px; max-width: 38em; font-size: 1.1rem; line-height: 1.5; text-wrap: pretty; }
-
-.reel.is-still { height: auto; margin-top: 0; }
-.is-still .reel-stage { position: relative; height: min(900px, 100vh); opacity: 1 !important; }
-.coffee.is-still { margin-top: var(--space); }
-.is-still .reel-stage::before { display: none; }
-.is-still canvas, .coffee.is-still .reel-stage::after, .is-still .crossing-stage::after { -webkit-mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); mask-image: linear-gradient(transparent, #000 20%, #000 80%, transparent); }
-.menu.is-still { height: auto; margin-top: 0; scroll-margin-top: 0; }
-.is-still .menu-stage { position: relative; height: auto; overflow: visible; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); padding-left: var(--rail); }
-.is-still .menu-stage::before, .is-still .menu-photos::after { display: none; }
-.is-still .menu-photos, .is-still .menu-text, .is-still .menu-roll { display: contents; }
-.is-still .menu-photo { position: relative; grid-area: calc(var(--i) + 1) / 2; height: 86vh; -webkit-mask-image: none; mask-image: none; transform: none; }
-.is-still .menu-photo img { height: 100%; transform: none; }
-.is-still .menu-group { grid-area: calc(var(--i) + 1) / 1; height: auto; }
-.mural.is-still { margin-top: var(--space); scroll-margin-top: 0; }
-.coffee.is-still .reel-stage::after { opacity: 1; }
-.mural.is-still .reel-stage::after { display: none; }
-.is-still .mural-text { opacity: 1; }
-.mural.is-still .bay { --p: 0.4; transform: none; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
-.mural.is-still .reel-stage { background: linear-gradient(var(--paper), #c9d5dd 46%, #c9d5dd 60%, var(--paper) 96%); }
-.is-still .mural-credit { opacity: 1; }
-/* no movement: the pictures simply fade out at their edges */
-.coffee.is-still .reel-stage, .is-still .crossing-stage { background: none; }
-.coffee.is-still .reel-text { align-content: center; gap: 28px; }
-.coffee.is-still .beat { grid-area: auto; }
-.coffee.is-still .beat h2 { font-size: 2.6rem; }
-.coffee.is-still .beat p { margin-top: 8px; }
-
-/* ---------- Crossing: pinned flight over the islands (crossing.js) ---------- */
-/* Comes through the haze over the bay, and runs aground on the paper of the next section. */
-.crossing { height: 440vh; margin-top: -168vh; }
-.crossing-stage { background: #14232d; color: #fff; opacity: calc(var(--p, 1) * 5); }
-.crossing-out { position: absolute; inset: auto 0 0; z-index: 3; height: 56%; background: linear-gradient(rgb(251 251 247 / 0), rgb(251 251 247 / 0.8) 48%, var(--paper) 74%); opacity: calc((var(--p, 0) - 0.86) * 7.2); pointer-events: none; }
-.crossing-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-/* The fixed bars are not quite opaque: Chrome can drop a strip of a canvas when a solid bar covers its edge. */
-.rail, .quick { opacity: 0.999; }
-.crossing-stage::after { content: ""; position: absolute; inset: 0 0 auto; height: 62%; background: linear-gradient(rgb(12 30 44 / 0.7), rgb(12 30 44 / 0.4) 45%, rgb(12 24 33 / 0)); pointer-events: none; }
-.crossing-text { opacity: calc((1 - var(--p, 0)) * 14); position: relative; z-index: 2; padding-top: clamp(28px, 6vh, 64px); pointer-events: none; }
-.crossing-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); color: #fff; }
-.crossing-text ol { list-style: none; margin: 18px 0 0; padding: 0; display: grid; }
-.crossing-text li { grid-area: 1 / 1; max-width: 26em; text-wrap: balance; font-size: clamp(1.15rem, 1.7vw, 1.5rem); line-height: 1.4; opacity: 0; transform: translateY(10px); transition: opacity 0.4s ease, transform 0.4s ease; }
-.crossing-text li.on { opacity: 1; transform: none; }
-/* A label's bottom left corner is its spot on the ground; the line runs up from there. */
-.mark { will-change: transform; position: absolute; left: 0; top: -72px; height: 72px; z-index: 1; padding-left: 10px; border-left: 1px solid rgb(255 255 255 / 0.85); font-size: 0.95rem; font-weight: 500; line-height: 1.1; white-space: nowrap; text-shadow: 0 1px 8px rgb(8 18 26 / 0.8); opacity: 0; transition: opacity 0.4s ease; pointer-events: none; }
-.mark.on { opacity: 1; }
-.mark.is-light { top: -104px; height: 104px; padding: 0; border-left: 2px solid var(--magenta); }
-.mark.is-light { font-size: 1.05rem; font-weight: 700; }
-.mark.is-light::before { content: ""; position: absolute; left: -7px; bottom: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--magenta); box-shadow: 0 0 0 5px rgb(176 32 122 / 0.35); }
-.mark.is-light { text-indent: 12px; }
-.crossing-credit { position: absolute; right: 16px; bottom: 12px; z-index: 2; font-size: 0.75rem; color: rgb(255 255 255 / 0.75); text-shadow: 0 1px 4px rgb(8 18 26 / 0.8); }
-
-.crossing.is-still { height: auto; margin-top: 0; }
-.is-still .crossing-stage { position: relative; height: min(900px, 100vh); opacity: 1; }
-.is-still .crossing-out { display: none; }
-.is-still .crossing-text { opacity: 1; padding-top: 22vh; }
-.is-still .crossing-credit { bottom: 22%; }
-.is-still .crossing-text ol { gap: 6px; }
-.is-still .crossing-text li { grid-area: auto; opacity: 1; transform: none; transition: none; }
+/* ---------- Crossing: the map stays on screen while the ferry sails ---------- */
+.crossing { position: relative; z-index: 3; height: 330vh; margin-top: -4vh; }
+.crossing-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
+.map-view { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 16%, #000 86%, transparent); }
+.map-view::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 56% 62% at 24% 16%, rgb(251 251 247 / 0.96) 45%, rgb(251 251 247 / 0)); }
+#map { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
+.ship { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; overflow: visible; will-change: transform; }
+.crossing-text { position: absolute; inset: 0 0 auto; z-index: 2; padding-top: clamp(90px, 13vh, 130px); }
+.crossing-text ol { display: grid; list-style: none; margin: 20px 0 0; padding: 0; font-size: 1.25rem; font-weight: 500; }
+.crossing-text li { grid-area: 1 / 1; opacity: 0; transition: opacity 0.4s; max-width: 28em; text-wrap: balance; }
+.crossing-text li.on { opacity: 1; }
 
 /* ---------- Visit ---------- */
-.visit { margin-top: -14vh; padding-top: 0; }
-.is-still + .visit { margin-top: 0; padding-top: var(--space); }
-.visit-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
-  gap: 40px clamp(24px, 5vw, 64px);
-}
-.details { display: grid; gap: 24px; margin: 0 0 32px; }
-.details dt {
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-  margin-bottom: 2px;
-}
+.visit { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px; min-height: 92vh; align-items: center; padding-block: 20px; }
+.visit-note { margin-top: 18px; max-width: 27em; color: var(--ink-soft); }
+.details { display: grid; gap: 18px; margin: 26px 0 30px; }
+.details dt { font-size: 0.9rem; color: var(--ink-soft); }
 .details dd { margin: 0; font-size: 1.15rem; font-weight: 500; line-height: 1.45; }
 .details a { text-decoration-color: var(--magenta); text-underline-offset: 4px; }
-.hours-row { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
-.hours-row span:first-child { color: var(--ink-soft); font-weight: 400; }
-.map { min-height: 420px; max-width: 100%; background: var(--shallow); border-radius: 18px; overflow: hidden; }
-.map iframe { width: 100%; height: 100%; border: 0; display: block; filter: grayscale(0.5); }
-.visit-links { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
-
-/* ---------- Footer ---------- */
+.hours-row { display: flex; justify-content: space-between; gap: 24px; max-width: 17em; }
+.visit-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; }
+.harbour { --m: linear-gradient(90deg, transparent, #000 34%), linear-gradient(transparent, #000 16%, #000 84%, transparent); height: min(84vh, 760px); min-height: 420px; margin-right: calc(-1 * max(var(--gutter), 100vw - var(--rail) - 1240px + var(--gutter))); overflow: hidden; -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-composite: source-in; mask-composite: intersect; }
+#harbour { display: block; max-width: none; }
+.footer { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; max-width: none; padding-block: 90px 34px; font-size: 0.85rem; color: var(--ink-soft); }
 .footer a { color: inherit; }
-.footer > :not(canvas) { position: relative; }
-#tide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; -webkit-mask-image: linear-gradient(transparent 10%, #000); mask-image: linear-gradient(transparent 10%, #000); opacity: 0.6; }
 .social { display: flex; gap: 16px; }
 .social:not(:has(a:not([hidden]))) { display: none; }
-.footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 8px 24px;
-  position: relative;
-  align-items: flex-end;
-  max-width: none;
-  min-height: 46vh;
-  padding-block: 28px;
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-}
 
 /* ---------- Call / Directions bar (phones only) ---------- */
 .quick { display: none; }
@@ -409,10 +287,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
     gap: 16px;
     padding: calc(4px + env(safe-area-inset-top, 0px)) var(--gutter) 4px;
   }
-  .rail::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(rgb(251 251 247 / 0.97) 66%, rgb(251 251 247 / 0)); transition: opacity 0.35s ease; pointer-events: none; }
-  .rail.over::before { opacity: 0; }
+  .rail::before { content: ""; position: absolute; inset: 0 0 -20px; z-index: -1; background: linear-gradient(rgb(251 251 247 / 0.97) 66%, rgb(251 251 247 / 0)); pointer-events: none; }
   .hero-sea::after { width: 100%; height: 110px; background: linear-gradient(rgb(251 251 247 / 0.9) 45%, rgb(251 251 247 / 0)); }
-  .mural-text, .crossing-text { padding-top: calc(60px + clamp(14px, 3vh, 36px)); }
   .rail-logo br { display: none; }
   .rail-logo { align-items: center; font-size: 1.05rem; }
   .rail-nav { flex-direction: row; gap: 4px; font-size: 1rem; margin-right: -8px; }
@@ -421,16 +297,21 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .rail-foot { display: none; }
   .status { margin: 0; order: 2; }
   .rail-nav { order: 3; }
-  .visit { scroll-margin-top: 64px; }
   .hero { height: clamp(480px, 82vh, 720px); }
-  .section-head { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 620px) {
-  .visit-grid { grid-template-columns: minmax(0, 1fr); }
-  .map { min-height: 0; aspect-ratio: 4 / 3; }
+  .rail::after { display: none; }
+  .intro { padding-right: 44px; }
+  .stop, .stop.flip { grid-template-columns: minmax(0, 1fr); gap: 34px; min-height: 0; padding: 70px 44px 50px var(--gutter); }
+  .stop > .isle { order: -1; max-width: 420px; }
+  #menu, .stop, .mural, .visit { scroll-margin-top: 44px; }
+  .mural { height: max(104vh, 800px); }
+  .mural-text { padding-right: 44px; }
+  .map-view::after { background: linear-gradient(rgb(251 251 247 / 0.96) 30%, rgb(251 251 247 / 0) 46%); }
+  .crossing-text { padding-top: 84px; }
+  .visit { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
+  .harbour { --m: linear-gradient(transparent, #000 20%, #000 80%, transparent); height: 420px; margin-inline: calc(-1 * var(--gutter)); }
+  .footer { padding-top: 50px; }
 }
 @media (max-width: 520px) {
-  :root { --bar: calc(76px + env(safe-area-inset-bottom, 0px) + 100lvh - 100svh); }
   .hero h1 { font-size: min(4.2rem, 17vw); }
   .rail { flex-wrap: wrap; gap: 0 8px; }
   .rail-logo { font-size: 1rem; gap: 8px; }
@@ -449,10 +330,6 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
     border-radius: 999px;
     overflow: hidden;
   }
-  .mark.is-light { top: -64px; height: 64px; }
-  .mural-text h2 { font-size: min(3.2rem, 14vw); }
-  .mural-text p { margin-top: 12px; }
-  .crossing-credit, .mural-credit { right: 0; left: 0; bottom: calc(var(--bar) - 4px); text-align: center; font-size: 0.68rem; }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
   .quick a:active { background: var(--magenta); }
@@ -460,49 +337,31 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .footer { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 
-/* Upright screens: the coffee text sits above the cup */
-@media (max-aspect-ratio: 1/1) {
-  .reel-text { align-items: start; padding-top: calc(60px + clamp(14px, 4vh, 44px)); }
-  .coffee .reel-stage::after { background: linear-gradient(rgb(0 0 0 / 0.78), rgb(0 0 0 / 0.5) 30%, rgb(0 0 0 / 0) 52%); }
-  /* the menu: photo on top, the lists scroll by underneath */
-  .menu-stage { --shot: 44vh; --under: 0px; }
-  .menu-photos { inset: 0 0 auto var(--rail); height: var(--shot); }
-  /* the list slides under the photo, and the line it fades at follows the photo up as that melts */
-  .menu-text { --cut: calc(var(--shot) * min(1, 1.61 - var(--melt) * 1.68)); inset: 0 0 var(--bar) var(--rail); padding-top: var(--shot); box-sizing: border-box; -webkit-mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 22px), #000 calc(100% - 22px), transparent); mask-image: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + 22px), #000 calc(100% - 22px), transparent); }
-  .menu:not(.is-still) .menu-group:not(:last-child) { opacity: calc(1 - var(--melt) * 8); } /* so the coffee list does not come back into view */
-  .menu-group h2 { font-size: clamp(2.6rem, 7.4vh, 6rem); margin-bottom: 0.18em; }
-  .menu-group li { font-size: clamp(1rem, 2.5vh, 1.9rem); line-height: 1.42; }
-  .menu-group p { margin-top: 0.9em; }
-  .is-still .menu-stage { grid-template-columns: minmax(0, 1fr); padding-left: var(--rail); }
-  .is-still .menu-photo { grid-area: calc(var(--i) * 2 + 1) / 1; height: 56vh; }
-  .is-still .menu-group { grid-area: calc(var(--i) * 2 + 2) / 1; padding-block: 32px 56px; }
-  .mural-text p { font-size: 1.02rem; line-height: 1.42; }
-  .coffee.is-still .reel-text { align-content: start; gap: 14px; }
-  .coffee.is-still .beat h2 { font-size: 2rem; }
-  .coffee.is-still .beat p { margin-top: 4px; font-size: 1rem; max-width: none; }
+/* small laptops and tablets held sideways */
+@media (min-width: 861px) and (max-width: 1240px) {
+  .stop, .stop.flip { gap: 64px; }
+  .stop.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); }
+  .words h2 { font-size: 4rem; }
 }
 
-/* Pinned scenes on very short screens */
-@media (max-height: 520px) {
-  .mural-text, .crossing-text { padding-top: 20px; }
-  .mural-text h2 { font-size: 2.2rem; }
-  .mural-text p { margin-top: 8px; max-width: none; font-size: 0.9rem; line-height: 1.35; }
-  .bay { --bay: 104vw; left: -2vw; }
-  .mural .reel-stage::before { height: 52%; background: linear-gradient(var(--paper) 30%, rgb(251 251 247 / 0.8) 62%, rgb(251 251 247 / 0)); opacity: 1; }
-  .menu-group h2 { font-size: 2.8rem; margin-bottom: 0.2em; }
-  .menu-group ul { columns: 2; column-gap: 20px; }
-  .menu-group li { font-size: 1.05rem; break-inside: avoid; }
-  .menu-group small { display: block; margin: -0.3em 0 0.2em; font-size: 0.82rem; }
-  .menu-group p { margin-top: 0.7em; font-size: 0.92rem; }
-  .beat h2 { font-size: 2.8rem; }
-  .beat p { margin-top: 10px; }
-  .crossing-text h2 { font-size: 2.4rem; }
-  .crossing-text ol { margin-top: 8px; }
-  .crossing-text li { font-size: 1.05rem; }
+/* the smallest phones, where the top bar takes two rows */
+@media (max-width: 360px) {
+  #menu, .stop, .mural, .visit { scroll-margin-top: 66px; }
+  .crossing-text { padding-top: 104px; }
 }
 
-@media (max-height: 520px) and (max-width: 860px) {
-  .mural-text, .crossing-text { padding-top: 58px; }
+/* phones held sideways */
+@media (max-height: 520px) and (max-width: 960px) {
+  .stop, .stop.flip { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; min-height: 0; padding-block: 60px 20px; }
+  .stop > .isle, .stop.flip > .isle { order: 0; }
+  .words h2 { font-size: 2.6rem; }
+  .words ul { font-size: 1.1rem; line-height: 1.42; }
+  .mural { height: max(170vh, 640px); }
+  .stop, .stop.flip { padding-right: 84px; }
+  .mural-text { padding-top: 60px; }
+  .crossing-text { padding-top: 72px; }
+  .crossing-text h2 { font-size: 2.2rem; }
+  .crossing-text ol { margin-top: 6px; font-size: 1.05rem; }
 }
 
 /* ---------- Scroll effects (browsers with scroll-driven animations) ----------
@@ -510,7 +369,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     /* Text only moves, never fades: it stays readable wherever you stop */
-    .section-head h2, .details > div {
+    .details > div {
       animation: lift-in linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 100%;
@@ -538,5 +397,9 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   #chart, .chart-note, .hero h1, .hero-sub { animation: none; }
+  .sea canvas, .isle canvas, #map, #harbour, .crossing-text li { transition: none; }
+  .boat { display: none; }
+  .crossing { height: 100vh; min-height: 640px; }
+  .crossing-stage { position: relative; height: 100%; }
+  .crossing-text li { grid-area: auto; opacity: 1; }
 }
-@media (max-width: 379px) { .mural-credit span { display: none; } }
