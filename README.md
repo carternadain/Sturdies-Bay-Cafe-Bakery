@@ -13,8 +13,8 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json`. `front/` holds the coffee cup as its own layer |
 | `images/menu/` | The three menu photos, each in two sizes |
 | `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`), exact motion (`where.py`) and packing (`pack.py`). Not needed to run the site |
-| `crossing.js` | The ferry crossing: moves through the views in `images/ferry/` as you scroll, builds the in-between views on the graphics chip, and places the labels |
-| `images/ferry/` | The flight itself: `wide/` for computers, `tall/` for phones (every second frame), `flight.json` for camera and ferry positions, `terrain.bin` for land heights |
+| `crossing.js` | The ferry crossing: moves through the views in `images/ferry/` as you scroll, builds the in-between views on the graphics chip, draws the ferry and its wake live in 3D, and places the labels |
+| `images/ferry/` | The flight itself: `wide-sea/` for computers, `tall-sea/` for phones (every second frame, without the ferry), `flight.json` for camera and ferry positions, `terrain.bin` for land heights, `ferry.bin` for the 3D ferry. `wide/` and `tall/` have the ferry in the picture, for browsers that can't draw 3D |
 | `tools/crossing/` | How the frames were made (Blender, satellite photo, terrain). Not needed to run the site |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
 | `og-image.png` | Image shown when the link is shared in texts and social apps |

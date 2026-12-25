@@ -248,5 +248,8 @@ for sh in A['shots']:
     for m_ in HZ: m_.inputs[1].default_value=-HD*(1+max(0,sh['cam'][2]-350)/900)
     cam.lens=sh.get('lens',A.get('lens',35))
     if 'ferry' in sh: a,b,h=sh['ferry']; F.location=((a-OE)*K,(b-ON)*K,0); F.rotation_euler=(0,0,math.radians(h)); wake(sh['trail'],sh.get('amp',1))
+    if A.get('plate'):
+        wk.hide_render=True
+        for o_ in F.children_recursive: o_.hide_render=True
     if 'crop' in sh: S.render.use_border=S.render.use_crop_to_border=True; S.render.border_min_x,S.render.border_max_x,S.render.border_min_y,S.render.border_max_y=sh['crop']
     S.render.filepath=sh['out']; bpy.ops.render.render(write_still=True); print('shot',sh['out'].split('/')[-1],round(time.time()-t1,1),flush=True)
