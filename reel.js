@@ -1,4 +1,4 @@
-/* The pictures that play as you scroll (coffee, whales).
+/* The pictures that play as you scroll (the coffee).
 
    Each canvas has a folder in images/reel/ (data-reel, on it or on its section) with one picture per step,
    info.json, and motion.webp: small maps of where each spot was in the picture before (top half) and will be

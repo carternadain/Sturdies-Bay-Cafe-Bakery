@@ -9,7 +9,7 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
 | `flow.js` | Makes it one continuous journey: tells `styles.css` how far through each scene you are, so scenes melt into each other, and turns the menu light or dark to suit |
-| `reel.js` | The coffee and J pod scenes: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
+| `reel.js` | The coffee scene: plays the pictures in `images/reel/` as you scroll and fills in the motion between them |
 | `images/reel/` | One folder per scene (`-tall` for phones held upright): numbered pictures, `motion.webp` (how things move from one picture to the next) and `info.json`. `front/` holds the coffee cup as its own layer |
 | `images/menu/` | The three menu photos, each in two sizes |
 | `tools/reel/` | How those scenes were made: Blender models, surfaces cut from photos (`textures.py`), beans dropped with physics (`settle.py`), camera moves (`plan.py`), exact motion (`where.py`) and packing (`pack.py`). Not needed to run the site |
@@ -39,8 +39,12 @@ many as fit on a small phone.
 
 ## Pictures
 
-The coffee scene, whales and ferry flight are 3D renders. The latte and beans wear surfaces cut from free
+The coffee scene and ferry flight are 3D renders. The latte and beans wear surfaces cut from free
 Unsplash photos (listed in `tools/reel/textures.py`).
+
+The orca in `images/orca/` is a real photo from Johnstone Strait, BC, by Winky (Wikimedia Commons, CC BY 2.0, so the credit on the page has to
+stay). `tools/orca-layers.py` cut it into layers (the bay with the whale and two boats painted out, the whale, its splash) so the whale can
+surface as you scroll. It is not a J pod whale.
 
 The menu photos are stock photos from Unsplash, not the bakery's own food: breakfast 1539252554453-80ab65ce3586,
 coffee 1510972527921-ce03766a1cf1, baking 1509365465985-25d11c17e812 (`https://images.unsplash.com/photo-<id>`).

@@ -275,11 +275,22 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .menu-group p { margin-top: 1.4em; max-width: 26em; color: var(--ink-soft); line-height: 1.5; text-wrap: pretty; }
 .menu-group a { color: var(--ink); font-weight: 500; white-space: nowrap; text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 
-/* Dusk over the bay: scrolls up from under the menu, its sky starting as plain paper so there is no edge, then goes to haze. The sky is pale, so the text is ink. */
-.mural { height: 385vh; --haze: #f6e9da; }
+/* The bay: a real photo in layers. It scrolls up from under the menu, its sky starting as plain paper so there is no edge.
+   Then the orca surfaces: --rise goes from 0 (under water) to 1, the picture sliding up from behind the waterline, fin first.
+   At the end it goes to haze. The sky is pale, so the text is ink. */
+.mural { height: 385vh; scroll-margin-top: -100vh; --haze: #dfe6e9; }
+.mural .reel-stage { background: linear-gradient(var(--paper), #c9d5dd 46%); }
 .mural .reel-stage::before { content: ""; position: absolute; inset: 0 0 auto; z-index: 1; height: 60%; background: linear-gradient(var(--paper), rgb(251 251 247 / 0.66) 34%, rgb(251 251 247 / 0)); opacity: calc(1.15 - var(--p, 1) * 3.8); pointer-events: none; }
 .mural .reel-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--haze); opacity: calc((var(--p, 0) - 0.645) * 8.67); pointer-events: none; }
-.mural canvas { transform: scale(calc(1 + max(0, var(--p, 0) - 0.596) * 0.434)); transform-origin: 50% 60%; }
+.bay { --r: clamp(0, (var(--p, 0.5) - 0.03) / 0.33, 1); --rise: calc(var(--r) * var(--r) * (3 - 2 * var(--r))); --bay: max(118vw, 180vh); position: absolute; left: min(-5vw, 50vw - var(--bay) * 0.505); bottom: 0; width: var(--bay); aspect-ratio: 1280 / 490; transform: scale(calc(1 + var(--p, 0.3) * 0.2)); transform-origin: 54% 50%; will-change: transform; }
+.bay img { position: absolute; display: block; }
+.bay-view { inset: 0; width: 100%; height: 100%; -webkit-mask-image: linear-gradient(transparent, #000 34%); mask-image: linear-gradient(transparent, #000 34%); }
+.bay-orca { position: absolute; inset: 0; transform: translateX(calc((0.4 - var(--p, 0.4)) * 7%)); will-change: transform; }
+.bay-line { position: absolute; left: 36%; right: 34%; top: 20%; height: 37.9%; overflow: hidden; }
+.bay-whale { left: 18.05%; top: 38.76%; width: 63.8%; transform: translateY(calc((1 - var(--rise)) * 96%)) rotate(calc((1 - var(--rise)) * 7deg)); transform-origin: 66% 90%; will-change: transform; }
+.bay-splash { left: 38.28%; top: 53.47%; width: 32.03%; opacity: calc((var(--rise) - 0.12) * 1.6); will-change: opacity; }
+.mural-credit { position: absolute; right: 16px; bottom: 12px; z-index: 1; font-size: 0.75rem; color: rgb(18 28 34 / 0.78); opacity: calc((0.7256 - var(--p, 0.4)) * 11.15); }
+.mural-credit a { color: inherit; text-underline-offset: 2px; }
 .mural-text { position: relative; z-index: 2; padding-top: clamp(28px, 6vh, 64px); opacity: calc((0.7256 - var(--p, 0.4)) * 11.15); }
 .mural-text h2 { font-size: clamp(3.2rem, 8.5vw, 7.5rem); }
 .mural-text p { margin-top: 18px; max-width: 38em; font-size: 1.1rem; line-height: 1.5; text-wrap: pretty; }
@@ -300,7 +311,9 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 .coffee.is-still .reel-stage::after { opacity: 1; }
 .mural.is-still .reel-stage::after { display: none; }
 .is-still .mural-text { opacity: 1; }
-.mural.is-still canvas { transform: none; }
+.mural.is-still .bay { --p: 0.4; transform: none; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+.mural.is-still .reel-stage { background: linear-gradient(var(--paper), #c9d5dd 46%, #c9d5dd 60%, var(--paper) 96%); }
+.is-still .mural-credit { opacity: 1; }
 /* no movement: the pictures simply fade out at their edges */
 .coffee.is-still .reel-stage, .is-still .crossing-stage { background: none; }
 .coffee.is-still .reel-text { align-content: center; gap: 28px; }
@@ -439,7 +452,7 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .mark.is-light { top: -64px; height: 64px; }
   .mural-text h2 { font-size: min(3.2rem, 14vw); }
   .mural-text p { margin-top: 12px; }
-  .crossing-credit { right: 0; left: 0; bottom: calc(var(--bar) - 4px); text-align: center; font-size: 0.68rem; }
+  .crossing-credit, .mural-credit { right: 0; left: 0; bottom: calc(var(--bar) - 4px); text-align: center; font-size: 0.68rem; }
   .quick a { padding: 14px; text-align: center; color: var(--paper); text-decoration: none; font-weight: 600; }
   .quick a + a { border-left: 1px solid var(--ink-soft); }
   .quick a:active { background: var(--magenta); }
@@ -474,6 +487,8 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   .mural-text, .crossing-text { padding-top: 20px; }
   .mural-text h2 { font-size: 2.2rem; }
   .mural-text p { margin-top: 8px; max-width: none; font-size: 0.9rem; line-height: 1.35; }
+  .bay { --bay: 104vw; left: -2vw; }
+  .mural .reel-stage::before { height: 52%; background: linear-gradient(var(--paper) 30%, rgb(251 251 247 / 0.8) 62%, rgb(251 251 247 / 0)); opacity: 1; }
   .menu-group h2 { font-size: 2.8rem; margin-bottom: 0.2em; }
   .menu-group ul { columns: 2; column-gap: 20px; }
   .menu-group li { font-size: 1.05rem; break-inside: avoid; }
@@ -524,3 +539,4 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
   html { scroll-behavior: auto; }
   #chart, .chart-note, .hero h1, .hero-sub { animation: none; }
 }
+@media (max-width: 379px) { .mural-credit span { display: none; } }

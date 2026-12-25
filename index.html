@@ -165,16 +165,23 @@
     <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.getElementById('menu').classList.remove('is-still');</script>
 
     <!-- Mural -->
-    <section class="reel scene mural" id="mural" data-reel="jpod" data-tall data-still=".5" data-path="0:0,1:1" aria-labelledby="mural-title">
+    <section class="reel scene mural is-still" id="mural" aria-labelledby="mural-title">
       <div class="reel-stage">
-        <canvas aria-hidden="true"></canvas>
-        <noscript><img class="reel-still" src="images/reel/jpod/020.webp" alt=""></noscript>
+        <div class="bay" role="img" aria-label="An orca’s tall fin and back above calm water, with misty forested hills behind">
+          <img class="bay-view" src="images/orca/bay.webp" alt="" loading="lazy" width="2560" height="981">
+          <div class="bay-orca">
+            <img class="bay-splash" src="images/orca/splash.webp" alt="" loading="lazy">
+            <div class="bay-line"><img class="bay-whale" src="images/orca/whale.webp" alt="" loading="lazy"></div>
+          </div>
+        </div>
         <div class="mural-text wrap">
           <h2 id="mural-title">The J pod mural</h2>
           <p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p>
         </div>
+        <small class="mural-credit"><span>An orca in Johnstone Strait, BC. </span>Adapted from a <a href="https://commons.wikimedia.org/wiki/File:Orca_johnstone_strait.jpg">photo by Winky</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></small>
       </div>
     </section>
+    <script>matchMedia('(prefers-reduced-motion: reduce)').matches || document.getElementById('mural').classList.remove('is-still');</script>
 
     <!-- Crossing: a flight over the real islands, moved by scrolling (crossing.js) -->
     <section class="crossing scene" id="crossing" data-join="5" data-dark="0,1">
