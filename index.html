@@ -52,11 +52,11 @@
   </script>
   <script src="config.js"></script>
   <noscript><style>
-    .isle, .harbour, .line, .ship, #pod { display: none !important; }
+    .isle, .harbour, .line, .sail, .ship, #pod { display: none !important; }
     .stop, .visit { grid-template-columns: minmax(0, 1fr) !important; min-height: 0 !important; }
     .mural, .crossing, .crossing-stage { height: auto !important; } .crossing-text { position: relative !important; }
     .crossing-text li { grid-area: auto !important; opacity: 1 !important; }
-    .map-view { display: none; } .crossing { margin: 0 !important; } .crossing, .visit { padding-block: 60px !important; } .crossing-text { padding-top: 0 !important; } .visit-links { margin-top: 26px; }
+    .map-view { display: none; } .crossing { margin: 0 !important; } .crossing, .visit { padding-block: 60px !important; } .crossing-text { padding-top: 0 !important; } .visit-links { margin-top: 26px; } .mural { padding: 0 0 60px !important; } .mural-text { padding-top: 0 !important; } .mural-text > div { margin-left: 0 !important; }
   </style></noscript>
 </head>
 <body>
@@ -87,7 +87,8 @@
   <main id="top">
     <!-- The chart everything sits on (chart.js), and the ferry line that runs down it -->
     <div class="sea" aria-hidden="true"></div>
-    <svg class="line" aria-hidden="true"><path/><g class="boat"><path class="wake" d="M-26 -7L-66 -17M-26 7L-66 17" fill="none" stroke="#121c22" stroke-width="1.2"/><path d="M-26 -8H16L26 0L16 8H-26Z" fill="#121c22"/><path d="M-21 -5H7V5H-21Z" fill="#fbfbf7"/><path d="M4 -5H8V5H4Z" fill="#b0207a"/></g></svg>
+    <svg class="line" aria-hidden="true"><path/></svg>
+    <svg class="sail" aria-hidden="true"><g class="boat"><path class="wake" d="M-26 -7L-66 -17M-26 7L-66 17" fill="none" stroke="#121c22" stroke-width="1.2"/><path d="M-26 -8H16L26 0L16 8H-26Z" fill="#121c22"/><path d="M-21 -5H7V5H-21Z" fill="#fbfbf7"/><path d="M4 -5H8V5H4Z" fill="#b0207a"/></g></svg>
 
     <!-- Hero: generated chart of the bay -->
     <section class="hero" aria-label="Sturdies Bay Bakery">
@@ -157,12 +158,12 @@
     <!-- Mural -->
     <section class="mural" id="mural">
       <canvas id="pod" aria-hidden="true"></canvas>
-      <div class="mural-text wrap"><div data-calm><h2>The J pod mural</h2><p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p></div></div>
+      <div class="mural-text wrap"><div data-calm><h2>The J&nbsp;pod mural</h2><p>Our café is home to Vancouver Island artist Tasli Shaw’s mural of J&nbsp;pod, one of the three families of Southern Resident killer whales that travel the Salish Sea. Keep an eye on the water from the ferry: the real ones pass through these channels too.</p></div></div>
     </section>
 
     <!-- Crossing: a chart of the real islands. It stays put while the ferry sails as you scroll. -->
     <section class="crossing" id="crossing">
-      <div class="crossing-stage"><div class="map-view"><canvas id="map" aria-hidden="true"></canvas></div>
+      <div class="crossing-stage"><div class="map-view"><div id="map" aria-hidden="true"></div></div>
         <svg class="ship" aria-hidden="true"><path d="M-26 -7L-66 -17M-26 7L-66 17" fill="none" stroke="#121c22" stroke-width="1.2" opacity=".4"/><path d="M-26 -8H16L26 0L16 8H-26Z" fill="#121c22"/><path d="M-21 -5H7V5H-21Z" fill="#fbfbf7"/><path d="M4 -5H8V5H4Z" fill="#b0207a"/></svg>
         <div class="crossing-text wrap"><h2>Brought over by boat</h2><ol><li class="on">Our coffee is roasted in Victoria by 2% Jazz.</li><li>Then the ferry. The baking makes the crossing too.</li><li>Off at Sturdies Bay, and we’re steps from the terminal.</li></ol></div>
       </div>
@@ -186,7 +187,7 @@
           <a class="text-link" data-social="facebook" href="#" target="_blank" rel="noopener" hidden>Updates on Facebook</a>
         </div>
       </div>
-      <div class="harbour" data-calm=".6"><canvas id="harbour" role="img" aria-label="Chart of Sturdies Bay, with the bakery just up from the ferry terminal"></canvas></div>
+      <div class="harbour" role="img" aria-label="Chart of Sturdies Bay, with the bakery just up from the ferry terminal"></div>
     </section>
 
     <footer class="footer wrap" data-calm=".6">

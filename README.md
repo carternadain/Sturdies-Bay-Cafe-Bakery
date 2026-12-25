@@ -8,7 +8,7 @@ Sturdies Bay Bakery on Galiano Island, BC.
 | `index.html` | The page: chart header, coffee, breakfast, baking, mural, the ferry crossing, visit details |
 | `styles.css` | All styling |
 | `config.js` | **Hours, Instagram and Facebook. Edit this to update the site.** |
-| `chart.js` | Draws everything below the header as one sea chart: the water behind the page, the food and drink as islands, the whales, the ferry and its line, and the two maps. It draws in small pieces, a few screens ahead, so scrolling stays smooth |
+| `chart.js` | Draws everything below the header as one sea chart: the water behind the page, the food and drink as islands, the whales, the ferry and its line, and the two maps. The water drifts slowly (`DRIFT` sets how fast) and is redrawn one small tile at a time, so scrolling stays smooth |
 | `islands.js` | Land heights around Active Pass and the ferry's route, used by the two maps |
 | `404.html` | Page shown for broken links (Vercel serves it automatically) |
 | `og-image.png` | Image shown when the link is shared in texts and social apps |

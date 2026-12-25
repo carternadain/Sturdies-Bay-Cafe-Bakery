@@ -38,18 +38,20 @@ const LAND = .6, SHALLOW = .5, SEA = [.26, .32, .38, .44, .5, .55], HILLS = [.68
 const small = (w, h, px) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'), im = x.createImageData(w, h); px(im.data); x.putImageData(im, 0, 0); return c; };
 
 // paint rows j0..j1 of a height field, just as the header does
-function* paint(ctx, f, w, h, cell, j0 = 0, j1 = h - 1, relief = 1) {
+const pad = document.createElement('canvas'), padc = pad.getContext('2d');
+function paint(ctx, f, w, h, cell, j0 = 0, j1 = h - 1, relief = 1) {
   const P = hex(C.paper), S = hex(C.shallow), G = hex(C.land), step = (v, l) => ease(clamp((v - l) / .024 + .5)), n = j1 - j0 + 1;
-  const img = small(w, n, d => { for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) {
+  pad.width = w; pad.height = n; const im = padc.createImageData(w, n), d = im.data;
+  for (let j = 0; j < n; j++) for (let i = 0; i < w; i++) {
     const k = (j + j0) * w + i, v = f[k], s = step(v, SHALLOW), l = step(v, LAND); let cast = 0;
     if (j + j0 > 4 && i > 4 && v < .7) for (let m = 1; m < 5; m++) cast = Math.max(cast, step(f[k - m * w - m], LAND) * (1 - m / 5)); cast *= .2;
     const slope = (i && i < w - 1 ? f[k + 1] - f[k - 1] : 0) + (f[k + w] ?? v) - (f[k - w] ?? v), shade = 1 + clamp(slope * 2.1 * relief, -.26, .07);
-    for (let m = 0; m < 3; m++) { const water = (P[m] + (S[m] - P[m]) * s) * (1 - cast); d[(j * w + i) * 4 + m] = water + (G[m] * shade - water) * l; } d[(j * w + i) * 4 + 3] = 255; } });
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(img, -cell / 2, (j0 - .5) * cell, w * cell, n * cell);
-  yield;
+    for (let m = 0; m < 3; m++) { const water = (P[m] + (S[m] - P[m]) * s) * (1 - cast); d[(j * w + i) * 4 + m] = water + (G[m] * shade - water) * l; } d[(j * w + i) * 4 + 3] = 255; }
+  padc.putImageData(im, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(pad, -cell / 2, (j0 - .5) * cell, w * cell, n * cell);
   const draw = (l, width, alpha) => { ctx.beginPath(); contour(ctx, f, w, h, cell, l, j0, j1); ctx.lineWidth = width; ctx.globalAlpha = alpha; ctx.strokeStyle = C.ink; ctx.stroke(); ctx.globalAlpha = 1; };
   let top = 0; for (let k = j0 * w; k < (j1 + 1) * w; k++) if (f[k] > top) top = f[k];
-  for (const l of SEA) draw(l, .7, .26); yield; if (top > LAND) { for (const l of HILLS) if (l < top) draw(l, .7, .2); draw(LAND, 1.4, .85); }
+  for (const l of SEA) draw(l, .7, .26); if (top > LAND) { for (const l of HILLS) if (l < top) draw(l, .7, .2); draw(LAND, 1.4, .85); }
 }
 function label(ctx, text, x, y, color = C.ink, align = 'left') { ctx.font = MONO; ctx.textAlign = align; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = C.paper; ctx.strokeText(text, x, y); ctx.fillStyle = color; ctx.fillText(text, x, y); }
 
@@ -152,41 +154,75 @@ function pump() {
 }
 const go = () => { if (!going && jobs.length) { going = true; setTimeout(pump, 0); } };
 
-/* ---------- the page's own sea, in strips behind everything ---------- */
-let DPR = 1; const CELL = 7, ROWS = 40, main = document.querySelector('main'), sea = document.querySelector('.sea'), phone = () => innerWidth < 861;
+/* ---------- the sea: one drifting chart, shared by the page and the crossing ----------
+   A sheet is a grid of depths cut into tiles. Three things are worked out once for every point: how calm it is (behind
+   words), how far from an island, and the height of real land. The water between drifts slowly, like the header's, so the
+   tiles near the screen are redrawn in turn, one at a time. */
+let DPR = 1, clock = 0; const CELL = 7, TX = 80, TY = 40, EDGE = 5, SPAN = CELL / .045, DRIFT = .024, main = document.querySelector('main'), sea = document.querySelector('.sea'), phone = () => innerWidth < 861;
 const box = el => { const a = el.getBoundingClientRect(), b = main.getBoundingClientRect(); return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height }; };
-let world, strips = [];
-function* survey() { // the depth of the whole sea: shallow round the islands, deep and quiet behind the words
-  const mine = turn, W = main.clientWidth, H = main.offsetHeight, isles = [...document.querySelectorAll('[data-isle]')].map(el => ({ el, ...box(el), isle: ISLES[el.dataset.isle] })), calm = [...document.querySelectorAll('[data-calm]')].map(el => ({ ...box(el), much: +el.dataset.calm || 1 }));
-  const cols = Math.ceil(W / CELL) + 2, rows = Math.ceil(H / CELL) + 2, f = new Float32Array(cols * rows), PAD = 26;
+let sheets = {};
+const sheet = (o, cols, rows) => ({ cols, rows, ox: 0, oy: 0, Q: new Float32Array(cols * rows).fill(1), S: new Float32Array(cols * rows).fill(1e3), V: new Float32Array(cols * rows).fill(-1e3), tiles: [], ...o });
+function lay(name, sh, el, hidden = () => false) { // put a sheet on the page in place of the last one
+  const old = sheets[name]; sh.el = el; sheets[name] = sh;
+  for (let j = 0; j < sh.rows - 1; j += TY) for (let i = 0; i < sh.cols - 1; i += TX) { const nx = Math.min(TX, sh.cols - 1 - i), ny = Math.min(TY, sh.rows - 1 - j); if (hidden(j * CELL, (j + ny) * CELL)) continue; const c = document.createElement('canvas'); c.style.cssText = `left:${i * CELL}px;top:${j * CELL}px;width:${nx * CELL}px;height:${ny * CELL}px`; sh.tiles.push({ c, i, j, nx, ny, at: null }); el.append(c); }
+  if (old) setTimeout(() => old.tiles.forEach(t => t.c.remove()), 500);
+}
+function tile(sh, t) {
+  const w = t.nx + EDGE * 2 + 1, h = t.ny + EDGE * 2 + 1, f = new Float32Array(w * h), { cols, rows, ox, oy, Q, S, V, mix } = sh, k = sh.scale, d = clock;
+  for (let b = 0, q = 0; b < h; b++) { const j = t.j - EDGE + b, y = (oy + j * CELL) / SPAN + 8, m = mix ? mix(j * CELL) : 0; for (let a = 0; a < w; a++, q++) {
+    const i = t.i - EDGE + a, x = (ox + i * CELL) / SPAN + 3, c = clamp(j, 0, rows - 1) * cols + clamp(i, 0, cols - 1), V0 = V[c], far = m ? [x + sh.dx / SPAN, y + sh.dy / SPAN] : 0;
+    if (V0 > 0) { let n = fbm(x, y); if (m) n += (fbm(...far) - n) * m; f[q] = LAND + V0 / 235 + (n - .5) * .13 * clamp(V0 / 8); continue; }
+    let n = m < 1 ? fbm(x + d, y - d * .6) : 0; if (m) n += (fbm(far[0] + d, far[1] - d * .6) - n) * m;
+    let v = Math.min(.53, .2 + (n * .66 - .09) * Q[c]); if (S[c] < 60) v += (.592 - v) * Math.exp(-S[c] * (1.5 - n)); if (V0 > -400) v = Math.min(.6, v + (.6 - v) * Math.exp(V0 * k * (1.5 - n))); f[q] = v;
+  } }
+  const dpr = phone() ? DPR : Math.min(DPR, 1.5), W = Math.round(t.nx * CELL * dpr), H = Math.round(t.ny * CELL * dpr), c = t.c; if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+  const g = c.getContext('2d'), X = t.i * CELL, Y = t.j * CELL; g.setTransform(dpr, 0, 0, dpr, -EDGE * CELL * dpr, -EDGE * CELL * dpr); paint(g, f, w, h, CELL, 0, h - 1, 1.36);
+  g.setTransform(dpr, 0, 0, dpr, (-X - ox) * dpr, (-Y - oy) * dpr); // page coordinates, so depths match where two sheets meet
+  soundings(g, 170, 130, ox + X - 20, ox + X + t.nx * CELL + 20, oy + Y - 12, oy + Y + t.ny * CELL + 12, 40, 200, (x, y) => { const a = Math.round((x - ox) / CELL) - t.i + EDGE, b = Math.round((y - oy) / CELL) - t.j + EDGE; return a < 0 || b < 0 || a >= w || b >= h || sh.busy?.(x, y) ? 1 : f[b * w + a]; });
+  g.setTransform(dpr, 0, 0, dpr, -X * dpr, -Y * dpr); sh.marks?.(g, Y, Y + t.ny * CELL); t.at = clock; if (!c.classList.contains('ready')) c.classList.add('ready');
+}
+let rest = 0, then = 0, lap = 0;
+function tide(now) { // pick the tiles that most need drawing: blank ones first, then whichever has drifted furthest
+  const dt = Math.min(60, now - then); then = now; if (!still) clock += dt / 1000 * DRIFT * clamp(260 / (lap || 1), .15, 1);
+  const H = innerHeight, near = []; let blank = 0;
+  for (const sh of Object.values(sheets)) { const [sx, sy] = sh.spot(); for (const t of sh.tiles) {
+    const y = sy + t.j * CELL, x = sx + t.i * CELL, d = Math.max(0, y - H, -y - t.ny * CELL, (x - innerWidth) * 2, (-x - t.nx * CELL) * 2);
+    if (d > H * 4 && t.at !== null) { t.c.width = t.c.height = 1; t.c.classList.remove('ready'); t.at = null; } else if (d < H * 1.3) { if (t.at === null) blank++; near.push([t.at === null ? 1e6 - d : (clock - t.at) * (d ? 1 : 3), sh, t]); }
+  } }
+  near.sort((a, b) => b[0] - a[0]); const t0 = performance.now(); let n = 0;
+  if (blank) while (n < near.length && near[n][0] > 1e3 && performance.now() - t0 < 9) tile(...near[n++].slice(1));
+  else if (!still && near.length && now >= rest) { tile(...near[0].slice(1)); const cost = performance.now() - t0; rest = now + Math.min(120, cost * 4); lap += ((Math.max(17, cost * 5)) * near.length * .6 - lap) * .05; }
+}
+const sink = d => d > 0 ? d * d / (d + 70) * 1.1 : 0; // real land sinks into the sea as it leaves its own map
+function* survey() { // the page's depths: shallow round the islands, quiet behind words, and real coast running in and out of the crossing
+  const mine = turn, W = main.clientWidth, H = main.offsetHeight, v = view, isles = [...document.querySelectorAll('[data-isle]')].map(el => ({ ...box(el), isle: ISLES[el.dataset.isle] })), calm = [...document.querySelectorAll('[data-calm]')].map(el => ({ ...box(el), much: +el.dataset.calm || 1 }));
+  const cols = Math.ceil(W / CELL) + 2, rows = Math.ceil(H / CELL) + 2, sh = sheet({ scale: 8 * v.k / 26, spot: () => [0, main.offsetTop - scrollY] }, cols, rows), PAD = 26, { Q, S, V } = sh;
   for (const s of isles) { // distance to the nearest shore, worked out only near each island
-    s.j = Math.max(0, Math.floor(s.y / CELL) - PAD); s.n = Math.min(rows, Math.ceil((s.y + s.h) / CELL) + PAD) - s.j; const c = document.createElement('canvas'); c.width = cols; c.height = s.n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff';
-    s.isle.make().forEach(l => { if (l.coast) { trace(g, l.p.map(([a, b]) => [(s.x + a * s.w) / CELL, (s.y + b * s.w) / CELL - s.j])); g.fill(); } });
-    const a = g.getImageData(0, 0, cols, s.n).data, on = new Uint8Array(cols * s.n); for (let k = 0; k < on.length; k++) on[k] = a[k * 4 + 3] > 127; yield; s.d = distance(on, cols, s.n); yield;
+    const j0 = Math.max(0, Math.floor(s.y / CELL) - PAD), n = Math.min(rows, Math.ceil((s.y + s.h) / CELL) + PAD) - j0, c = document.createElement('canvas'); c.width = cols; c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff';
+    s.isle.make().forEach(l => { if (l.coast) { trace(g, l.p.map(([a, b]) => [(s.x + a * s.w) / CELL, (s.y + b * s.w) / CELL - j0])); g.fill(); } });
+    const a = g.getImageData(0, 0, cols, n).data, on = new Uint8Array(cols * n); for (let k = 0; k < on.length; k++) on[k] = a[k * 4 + 3] > 127; yield; const d = distance(on, cols, n); for (let k = 0; k < d.length; k++) if (d[k] < 60) { const q = j0 * cols + k; S[q] = Math.min(S[q], Math.max(0, d[k] * CELL - 2) / (phone() ? 20 : 34)); } yield;
   }
-  const clearings = calm.map(b => [b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 20, b.h / 2 + 16, b.much]);
+  const clearings = calm.map(b => [b.x + b.w / 2, b.y + b.h / 2, b.w / 2 + 20, b.h / 2 + 16, b.much]), hb = v.harbour;
   for (let j = 0, k = 0; j < rows; j++) {
-    const y = j * CELL, near = clearings.filter(b => Math.abs(y - b[1]) < b[3] + 260), shores = isles.filter(s => j >= s.j && j < s.j + s.n);
+    const y = j * CELL, by = clearings.filter(b => Math.abs(y - b[1]) < b[3] + 260), into = y < v.top + 60 && y > v.top - 420, out = y > v.foot - 60 && y < v.foot + 420;
     for (let i = 0; i < cols; i++, k++) {
-      const x = i * CELL, n = fbm(i * .045 + 3, j * .045 + 8); let v = .11 + n * .66, d = 1e9;
-      for (const b of near) { const R = Math.min(b[2], b[3]) * .8, q = Math.hypot(Math.max(0, Math.abs(x - b[0]) - b[2] + R), Math.max(0, Math.abs(y - b[1]) - b[3] + R)) - R; if (q > 270) continue; const m = noise(x / 170 + 5, y / 150) * .7 + noise(x / 60, y / 60 + 9) * .3; v += (.2 - v) * b[4] * ease(clamp(1.1 - (q + (m - .35) * 170) / 190)); }
-      v = Math.min(v, .53); for (const s of shores) d = Math.min(d, s.d[(j - s.j) * cols + i]);
-      f[k] = d > 60 ? v : v + (.592 - v) * Math.exp(-Math.max(0, d * CELL - 2) / (phone() ? 20 : 34) * (1.5 - n));
+      const x = i * CELL, w = into || out || y > hb.y - 300 ? .75 + noise(x / 75 + 40, y / 75) * .8 : 0; // uneven, so the shores look natural
+      for (const b of by) { const R = Math.min(b[2], b[3]) * .8, q = Math.hypot(Math.max(0, Math.abs(x - b[0]) - b[2] + R), Math.max(0, Math.abs(y - b[1]) - b[3] + R)) - R; if (q > 270) continue; const m = noise(x / 170 + 5, y / 150) * .7 + noise(x / 60, y / 60 + 9) * .3; Q[k] *= 1 - b[4] * ease(clamp(1.1 - (q + (m - .35) * 170) / 190)); }
+      if (into) V[k] = v.deep(x - v.from[0], y - v.from[1]) - sink((v.top - y) * w); if (out) V[k] = v.deep(x - v.until[0], y - v.until[1]) - sink((y - v.foot) * w);
+      const d = sink(Math.max(hb.x + hb.in + (w - 1.1) * 150 - x, hb.y + 30 - y, y - hb.y - hb.h + 30) * w); if (d < 130 && y > v.foot) V[k] = Math.max(V[k], depth(hb.X0 + x / hb.k, hb.Y0 - y / hb.k) - d);
     }
-    if (j % 12 === 11) yield;
+    if (j % 10 === 9) yield;
   }
   if (mine !== turn) return;
-  world = { f, cols, rows, isles, calm }; const old = strips; strips = [];
-  for (let j = 0; j < rows - 1; j += ROWS) { const el = document.createElement('canvas'), n = Math.min(ROWS, rows - 1 - j); el.j = j; el.n = n; el.style.cssText = `top:${j * CELL}px;width:${cols * CELL}px;height:${n * CELL}px`; sea.append(el); strips.push(el); }
-  old.forEach(el => el.remove()); jobs = jobs.filter(j => !old.includes(j.el)); tend();
+  sh.mix = y => y < v.foot - 80 ? 0 : ease(clamp(1 - (y - v.foot) / 420)); sh.dx = v.from[0] - v.until[0]; sh.dy = v.from[1] - v.until[1];
+  sh.busy = (x, y) => isles.some(s => x > s.x - 20 && x < s.x + s.w + 20 && y > s.y && y < s.y + s.h) || calm.some(b => b.much === 1 || b.h < 200 ? x > b.x - 14 && x < b.x + b.w + 14 && y > b.y - 8 && y < b.y + b.h + 14 : 0);
+  sh.marks = (g, y0, y1) => { if (y1 > v.foot - 40 && y0 < v.foot + 260) { const m = g.createLinearGradient(0, v.foot, 0, v.foot + 200); m.addColorStop(0, C.magenta); m.addColorStop(1, 'rgb(176 32 122 / 0)'); dashed(g, v.track(v.until), m); } if (y1 > hb.y - 40 && y0 < hb.y + hb.h + 300) hb.marks(g); };
+  lay('page', sh, sea, (y0, y1) => y0 > v.top + 20 && y1 < v.foot - 20);
 }
-// strips are drawn a few screens ahead, and let go again when far away, to spare memory
-function tend() { for (const el of strips) { const d = far(el) / innerHeight; if (d < 2 && !el.busy) { el.busy = true; job(el, () => strip(el), 2.5); } else if (d > 4 && el.classList.contains('ready')) { el.width = el.height = 1; el.classList.remove('ready'); el.busy = false; } } go(); }
-function* strip(el) {
-  const { cols, rows, f, isles, calm } = world, y0 = el.j * CELL, y1 = y0 + el.n * CELL, dpr = phone() ? DPR : Math.min(DPR, 1.5); el.width = Math.round(cols * CELL * dpr); el.height = Math.round(el.n * CELL * dpr); const ctx = el.getContext('2d'); ctx.scale(dpr, dpr); ctx.translate(0, -y0);
-  yield* paint(ctx, f, cols, rows, CELL, Math.max(0, el.j - 1), Math.min(rows - 1, el.j + el.n + 1));
-  soundings(ctx, 170, 130, 0, cols * CELL, y0, y1, 40, 200, (x, y) => isles.some(s => x > s.x - 20 && x < s.x + s.w + 20 && y > s.y && y < s.y + s.h) || calm.some(b => x > b.x - 14 && x < b.x + b.w + 14 && y > b.y - 8 && y < b.y + b.h + 14) ? 1 : f[Math.round(y / CELL) * cols + Math.round(x / CELL)]);
-  el.classList.add('ready');
+function* chartRoom() { // the crossing's own sheet: the same sea, over the real islands
+  const mine = turn, v = view, sh = sheet({ scale: 8 * v.k / 26, ox: v.from[0], oy: v.from[1], spot: () => { const top = cross.getBoundingClientRect(), y = Math.min(Math.max(top.top, 0), top.bottom - v.H); return [v.now[0], top.top > innerHeight * 2 ? 1e5 : y + v.now[1]]; } }, Math.ceil(v.w / CELL) + 1, Math.ceil(v.h / CELL) + 1);
+  for (let j = 0, k = 0; j < sh.rows; j++) { for (let i = 0; i < sh.cols; i++, k++) sh.V[k] = v.deep(i * CELL, j * CELL); if (j % 6 === 5) yield; }
+  if (mine !== turn) return; sh.marks = v.marks; lay('map', sh, map);
 }
 function soundings(ctx, gx, gy, x0, x1, y0, y1, p, q, at) { ctx.font = 'italic 11px "IBM Plex Mono", monospace'; ctx.fillStyle = C.ink; ctx.globalAlpha = .5; ctx.textAlign = 'center'; for (let b = Math.floor(y0 / gy) - 1; b < y1 / gy + 1; b++) for (let a = Math.floor(x0 / gx); a < x1 / gx; a++) { const x = (a + .15 + hash(a + p, b + q) * .7) * gx, y = (b + .15 + hash(b + q + 99, a + 9) * .7) * gy, v = at(x, y); if (v > .22 && v < .56) ctx.fillText(Math.round((LAND - v) * 90), x, y); } ctx.globalAlpha = 1; }
 function* isleIn(el) { // each island has its own canvas, a little larger than its place so shadows and labels fit
@@ -194,21 +230,28 @@ function* isleIn(el) { // each island has its own canvas, a little larger than i
   yield* island(ctx, isle, M, M, w); isle.notes.forEach(([t, a, b]) => label(ctx, t, M + a * w, M + b * w + 4, t[0] === '2' ? C.magenta : C.ink, 'center')); el.replaceChildren(c); requestAnimationFrame(() => c.classList.add('ready'));
 }
 
-/* ---------- the ferry line down the page ---------- */
-const svg = document.querySelector('.line'), boat = svg.querySelector('.boat'), wash = boat.querySelector('.wake'); let line = [], sailed = null, seen = null;
+/* ---------- the ferry line down the page: one boat, all the way to the crossing ---------- */
+const svg = document.querySelector('.line'), top2 = document.querySelector('.sail'), boat = top2.querySelector('.boat'), wash = boat.querySelector('.wake'); let line = [], miles = [], bend = 0, sailed = null, seen = null;
+function curve(p) { const out = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c; for (let k = 0; k < 40; k++) { const t = k / 40, q = n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - e[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + e[n]) * t ** 3); out.push([q(0), q(1)]); } } out.push(p.at(-1)); return out; }
 function route() {
-  const W = main.clientWidth, H = main.offsetHeight, P = phone(), at = s => box(document.querySelector(s)), intro = at('.intro'), cof = at('#coffee'), bre = at('#breakfast'), bak = at('#baking'), mur = at('#mural'), mid = W * .955;
+  const W = main.clientWidth, H = main.offsetHeight, P = phone(), at = s => box(document.querySelector(s)), intro = at('.intro'), cof = at('#coffee'), bre = at('#breakfast'), bak = at('#baking'), mur = at('#mural'), mid = W * .955, v = view;
   const gap = (id, k) => { const w = at(id + ' .words'), i = at(id + ' .isle'); return w.x < i.x ? w.x + w.w + (i.x - w.x - w.w) * k : i.x + i.w + (w.x - i.x - i.w) * k; }; // open water between the words and the island
-  const p = P ? [[W + 40, intro.y - 10], [mid, intro.y + 60], [mid + 2, intro.y + intro.h], [mid - 4, cof.y + cof.h * .3], [mid, cof.y + cof.h * .7], [mid + 4, bre.y + bre.h * .4], [mid - 4, bak.y], [mid, bak.y + bak.h * .6], [mid - 4, mur.y + mur.h * .3], [mid + 2, mur.y + mur.h * .75], [W + 70, mur.y + mur.h * .97]]
-    : [[W + 60, intro.y - 30], [W * .95, intro.y + intro.h * .5], [W * .7, intro.y + intro.h + 10], [gap('#coffee', .6), cof.y + cof.h * .4], [gap('#coffee', .72), cof.y + cof.h * .8], [gap('#breakfast', .55), bre.y + bre.h * .15], [gap('#breakfast', .5), bre.y + bre.h * .6], [gap('#breakfast', .1), bre.y + bre.h * .98], [gap('#baking', .4), bak.y + bak.h * .4], [gap('#baking', .5), bak.y + bak.h * .88], [W * .9, mur.y + mur.h * .14], [W * .945, mur.y + mur.h * .48], [W * .945, mur.y + mur.h * .8], [W + 90, mur.y + mur.h]];
-  line = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], e = p[i + 2] || c; for (let k = 0; k < 40; k++) { const t = k / 40, q = n => .5 * (2 * b[n] + (c[n] - a[n]) * t + (2 * a[n] - 5 * b[n] + 4 * c[n] - e[n]) * t * t + (3 * b[n] - a[n] - 3 * c[n] + e[n]) * t ** 3); line.push([q(0), q(1)]); } } line.push(p.at(-1));
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.style.height = H + 'px'; svg.querySelector('path').setAttribute('d', 'M' + line.map(q => q.map(v => v.toFixed(1))).join('L')); sailed = seen = null;
+  const p = P ? [[W + 40, intro.y - 10], [mid, intro.y + 60], [mid + 2, intro.y + intro.h], [mid - 4, cof.y + cof.h * .3], [mid, cof.y + cof.h * .7], [mid + 4, bre.y + bre.h * .4], [mid - 4, bak.y], [mid, bak.y + bak.h * .6], [mid - 4, mur.y + mur.h * .3], [mid + 2, mur.y + mur.h * .7]]
+    : [[W + 60, intro.y - 30], [W * .95, intro.y + intro.h * .5], [W * .7, intro.y + intro.h + 10], [gap('#coffee', .6), cof.y + cof.h * .4], [gap('#coffee', .72), cof.y + cof.h * .8], [gap('#breakfast', .55), bre.y + bre.h * .15], [gap('#breakfast', .5), bre.y + bre.h * .6], [gap('#breakfast', .1), bre.y + bre.h * .98], [gap('#baking', .4), bak.y + bak.h * .4], [gap('#baking', .6), bak.y + bak.h * .9], [at('.mural-text > div').x - W * .045, mur.y + mur.h * .2], [at('.mural-text > div').x - W * .04, mur.y + mur.h * .5]];
+  const y = v.top, x = v.fx, f = v.fy, R = v.turn, [hx, hy] = v.head; // round the bend and onto the real route, heading north
+  if (still) p.push([W + 70, mur.y + mur.h * .9]); else p.push([x + R * 2, y - v.H * .12], [x + R * 2.1, y + f * .55], [x + R * 1.85, y + f + R * .5], [x + R * .95 - hx * R * .5, y + f + R * 1.35], [x - hx * R * .85, y + f - hy * R * .85], [x, y + f]);
+  line = curve(p); miles = [0]; for (let i = 1; i < line.length; i++) miles.push(miles[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
+  bend = line.findIndex(q => q[1] > y - v.H * .24); for (const e of [svg, top2]) { e.setAttribute('viewBox', `0 0 ${W} ${H}`); e.style.height = H + 'px'; } svg.querySelector('path').setAttribute('d', 'M' + line.map(q => q.map(n => n.toFixed(1))).join('L')); sailed = seen = null;
 }
-const along = i => { i = clamp(i, 0, line.length - 1.001); const a = Math.floor(i), t = i - a; return [0, 1].map(n => line[a][n] + (line[a + 1][n] - line[a][n]) * t); };
-function sail() { // the ferry keeps level with a point just below the middle of the screen
-  if (still || !line.length || (seen === scrollY && sailed.done)) return; seen = scrollY; const y = scrollY + innerHeight * .56 - main.offsetTop; let i = 0; while (i < line.length - 1 && line[i][1] < y) i++; const a = line[Math.max(0, i - 1)], b = line[i], want = Math.max(0, i - 1) + clamp((y - a[1]) / (b[1] - a[1] || 1));
-  const from = sailed ? sailed.at : want, step = want - from, now = Math.abs(step) > 90 || Math.abs(step) < .01 ? want : from + step * .14; sailed = { at: now, done: now === want };
-  const p = along(now), q = along(now + .4), r = along(now - .4); boat.setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${(Math.atan2(q[1] - r[1], q[0] - r[0]) * 360 / TAU).toFixed(1)})`); wash.style.opacity = clamp(Math.abs(step) / 4, .15, .5);
+const reach = (list, d) => { let a = 0, b = list.length - 1; while (b - a > 1) { const m = a + b >> 1; if (list[m] > d) b = m; else a = m; } return [a, clamp((d - list[a]) / (list[b] - list[a] || 1))]; };
+const along = d => { const [i, t] = reach(miles, d), b = line[Math.min(i + 1, line.length - 1)]; return [0, 1].map(n => line[i][n] + (b[n] - line[i][n]) * t); };
+const docked = () => sailed && sailed.at >= miles.at(-1) - .5;
+function sail() { // the ferry keeps level with a point just below the middle of the screen, then takes the bend as the crossing arrives
+  if (still || !line.length) return; const s = scrollY - main.offsetTop, away = sailing !== null && sailing > view.start + 20; if (seen === s && sailed.done && !away) return; seen = s;
+  const y = s + innerHeight * .56, s0 = line[bend][1] - innerHeight * .56; let want; if (away) want = miles.at(-1); else if (s >= s0) want = miles[bend] + (miles.at(-1) - miles[bend]) * clamp((s - s0) / (view.top - s0)); else { let i = 1; while (i < bend && line[i][1] < y) i++; want = miles[i - 1] + (miles[i] - miles[i - 1]) * clamp((y - line[i - 1][1]) / (line[i][1] - line[i - 1][1] || 1)); }
+  const from = sailed ? sailed.at : want, step = want - from, now = Math.abs(step) > 1600 || s > view.foot - view.H || Math.abs(step) < .3 ? want : from + step * .14; sailed = { at: now, done: now === want };
+  const p = along(now), q = along(now + 4), r = along(now - 4), pinned = Math.max(0, s - view.top); boat.setAttribute('transform', `translate(${p[0].toFixed(1)} ${(p[1] + pinned).toFixed(1)}) rotate(${(Math.atan2(q[1] - r[1], q[0] - r[0]) * 360 / TAU).toFixed(1)})`); wash.style.opacity = clamp(Math.abs(step) / 60, .15, .5);
+  const over = docked() && s >= view.top - 1; boat.style.visibility = over ? 'hidden' : ''; ship.style.visibility = over ? '' : 'hidden';
 }
 
 /* ---------- J pod, from above ---------- */
@@ -226,28 +269,28 @@ function orca(ctx, at, s0, L, beat) { // at(s): point on the track; the body ben
   for (const m of [1, -1]) { blob(side(m, smooth([[.085, .42], [.1, .62], [.15, .74], [.19, .66], [.17, .5], [.12, .42]], 3)), C.paper, 0); blob(side(m, smooth([[.5, .08], [.485, .5], [.52, .74], [.585, .62], [.6, .3], [.63, .1]], 3)), '#8d9ba1', 0); }
   blob([...side(1, [[.38, 0], [.42, .1], [.5, .07]]), pt(.555, 0), ...side(-1, [[.5, .07], [.42, .1]])], '#2f3d45', .8); ctx.lineWidth = .8; ctx.strokeStyle = C.paper; ctx.globalAlpha = .5; trace(ctx, [pt(.385, 0), pt(.545, 0)], false); ctx.stroke(); ctx.globalAlpha = 1;
 }
+const PODS = [[0, 0, 1, 0], [.85, -.7, .78, 1.9], [.95, .64, .86, 3.2], [.05, .8, .47, 4.4], [1.8, -.08, .68, 5.5]]; // lengths behind the leader, to its side, size, rhythm
+let lane = [], laps = [];
+function podTrack() { // in from the left under the baking, across the page, and out past the ferry
+  const W = pod.clientWidth, H = pod.clientHeight, up = H - pod.parentElement.offsetHeight, h = phone() ? box(document.querySelector('.mural-text')).y - box(pod.parentElement).y : H - up; pod.done = null; pod.room = h;
+  lane = curve((phone() ? [[-1.1, .3], [-.5, .12], [-.1, .16], [.25, .42], [.6, .62], [.85, .66], [1.1, .56]] : [[-.45, -.08], [-.15, -.12], [.08, -.02], [.24, .17], [.38, .38], [.55, .58], [.78, .65], [1.06, .53]]).map(([x, y]) => [x * W, up + y * h])); laps = [0]; for (let i = 1; i < lane.length; i++) laps.push(laps[i - 1] + Math.hypot(lane[i][0] - lane[i - 1][0], lane[i][1] - lane[i - 1][1]));
+}
+const lanePoint = d => { const [i, t] = reach(laps, d), a = lane[i], b = lane[i + 1] || a; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+const swim = off => d => { const a = lanePoint(d), c = lanePoint(d - 70), e = lanePoint(d + 70), x = e[0] - c[0], y = e[1] - c[1], l = Math.hypot(x, y) || 1; return [a[0] - y / l * off, a[1] + x / l * off]; };
 function drawPod(now) {
-  const r = pod.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || (still && pod.done === size)) return; pod.done = size; const W = pod.clientWidth, H = pod.clientHeight; if (pod.width !== Math.round(W * DPR) || pod.height !== Math.round(H * DPR)) { pod.width = W * DPR; pod.height = H * DPR; }
-  pctx.setTransform(DPR, 0, 0, DPR, 0, 0); pctx.clearRect(0, 0, W, H); const P = phone(), t = still ? 0 : now / 1000, p = still ? .5 : clamp((innerHeight - r.top) / (innerHeight + r.height)), K = P ? W * .4 : Math.min(W * .19, H * .36);
-  const lane = o => s => [s, H * (P ? .7 : .66) + o + Math.sin(s / W * 4.2 + .7) * H * (P ? .055 : .1)], x = W * (P ? .5 : .46) + p * W * (P ? .3 : .38);
-  pctx.save(); pctx.setLineDash([7, 6]); pctx.lineWidth = 1.3; pctx.strokeStyle = C.ink; pctx.globalAlpha = .6; pctx.beginPath(); for (let s = 0; s <= W; s += 8) pctx.lineTo(...lane(0)(s)); pctx.stroke(); pctx.restore();
-  for (const [dx, o, k, f] of P ? [[0, 0, 1, 0], [-.34, -.2, .7, 1.9], [-.4, .16, .74, 3.2], [-.0, .25, .46, 4.4]] : [[0, 0, 1, 0], [-.23, -.2, .78, 1.9], [-.29, .15, .86, 3.2], [-.075, .225, .47, 4.4], [-.45, -.04, .68, 5.5]]) orca(pctx, lane(o * H * (P ? .75 : 1) + Math.sin(t * .5 + f) * 5), x + dx * W + Math.sin(t * .35 + f) * 10, K * k, Math.sin(t * 1.6 + f));
-  label(pctx, 'J pod', Math.min(W - 60, x + 16), lane(0)(x)[1] + 26);
+  const r = pod.getBoundingClientRect(); if (!lane.length || r.bottom < 0 || r.top > innerHeight || (still && pod.done === size)) return; pod.done = size; const W = pod.clientWidth, H = pod.clientHeight, dpr = Math.min(DPR, 1.5); if (pod.width !== Math.round(W * dpr) || pod.height !== Math.round(H * dpr)) { pod.width = Math.round(W * dpr); pod.height = Math.round(H * dpr); }
+  pctx.setTransform(dpr, 0, 0, dpr, 0, 0); pctx.clearRect(0, 0, W, H); const P = phone(), t = still ? 0 : now / 1000, m = pod.parentElement.getBoundingClientRect(), p = still ? .5 : clamp((innerHeight - m.top) / (innerHeight + (P ? pod.room : m.height))), K = P ? Math.min(W * .38, pod.room * .42) : Math.min(W * .175, innerHeight * .34);
+  const x0 = lane.findIndex(q => q[0] > W * (P ? .3 : .24)), x1 = lane.findIndex(q => q[0] > W * (P ? .84 : .53)), lead = laps[x0] + (laps[x1] - laps[x0]) * p;
+  pctx.save(); pctx.setLineDash([7, 6]); pctx.lineWidth = 1.3; pctx.strokeStyle = C.ink; pctx.globalAlpha = .55; trace(pctx, lane, false); pctx.stroke(); pctx.restore();
+  for (const [back, side, k, f] of PODS) orca(pctx, swim(side * K + Math.sin(t * .5 + f) * 5), lead - back * K + Math.sin(t * .35 + f) * 10, K * k, Math.sin(t * 1.6 + f));
+  const [a, b] = swim(0)(lead + 26); label(pctx, 'J pod', Math.min(a, W - 60), b + 30);
 }
 
 /* ---------- the crossing: a chart of the real islands ---------- */
 const raw = Uint8Array.from(atob(ISLANDS.data), c => c.charCodeAt(0)), I = ISLANDS;
 const depth = (X, Y) => { const u = (X - I.x) / I.step, v = (I.y - Y) / I.step, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, w = t => [(1 - t) ** 3 / 6, (3 * t ** 3 - 6 * t * t + 4) / 6, (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, t ** 3 / 6], p = w(a), q = w(b); let s = 0; for (let m = 0; m < 4; m++) for (let n = 0; n < 4; n++) s += p[n] * q[m] * raw[clamp(j + m - 1, 0, I.ny - 1) * I.nx + clamp(i + n - 1, 0, I.nx - 1)]; return s - 128; };
-function* chart(canvas, X0, Y0, k, w, h, dpr, extras) { // top left corner in metres, pixels per metre
-  const cell = 5, cols = Math.ceil(w / cell) + 2, rows = Math.ceil(h / cell) + 2, f = new Float32Array(cols * rows), to = (x, y) => [(x - X0) * k, (Y0 - y) * k];
-  for (let j = 0, q = 0; j < rows; j++) { for (let i = 0; i < cols; i++, q++) { const x = X0 + i * cell / k, y = Y0 - j * cell / k, v = depth(x, y), n = fbm(i * cell / 150 + 20, j * cell / 150 + 4); if (v > 0) f[q] = LAND + v / 235 + (n - .5) * .13 * clamp(v / 8); else { const b = Math.min(.53, .11 + n * .64), t = Math.exp(v * 8 * k / 26 * (1.5 - n)); f[q] = Math.min(.6, b * (1 - t) + .6 * t); } } if (j % 6 === 5) yield; }
-  const c = document.createElement('canvas'); c.width = w * dpr; c.height = h * dpr; const ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
-  for (let j = 0; j < rows - 1; j += 36) { ctx.save(); ctx.beginPath(); ctx.rect(0, j * cell, w, 36 * cell); ctx.clip(); yield* paint(ctx, f, cols, rows, cell, Math.max(0, j - 1), Math.min(rows - 1, j + 37), 1.9); ctx.restore(); yield; }
-  soundings(ctx, 150, 110, 0, w, 0, h, 3, 70, (x, y) => f[Math.round(y / cell) * cols + Math.round(x / cell)]); extras({ ctx, to });
-  yield; canvas.width = c.width; canvas.height = c.height; canvas.style.width = w + 'px'; canvas.style.height = h + 'px'; canvas.getContext('2d').drawImage(c, 0, 0); canvas.classList.add('ready');
-}
 const flare = (ctx, x, y, s = 1) => { ctx.save(); ctx.translate(x, y); ctx.scale(s, s); ctx.fillStyle = C.magenta; ctx.strokeStyle = C.paper; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -28); ctx.bezierCurveTo(9, -14, 7, -4, 0, 0); ctx.bezierCurveTo(-7, -4, -9, -14, 0, -28); ctx.stroke(); ctx.fill(); ctx.beginPath(); ctx.arc(0, 0, 3, 0, TAU); ctx.fill(); ctx.restore(); };
-const dashed = (ctx, pts) => { ctx.save(); ctx.setLineDash([9, 6]); ctx.strokeStyle = C.magenta; ctx.globalAlpha = .8; ctx.lineWidth = 1.6; trace(ctx, pts, false); ctx.stroke(); ctx.restore(); };
+const dashed = (ctx, pts, ink = C.magenta, skip = 0) => { ctx.save(); ctx.setLineDash([9, 6]); ctx.lineDashOffset = skip; ctx.strokeStyle = ink; ctx.globalAlpha = .8; ctx.lineWidth = 1.6; trace(ctx, pts, false); ctx.stroke(); ctx.restore(); };
 const cross = document.querySelector('.crossing'), map = document.querySelector('#map'), ship = document.querySelector('.ship'), steps = [...cross.querySelectorAll('li')];
 const course = (() => { // the way in from the south, eased into the ferry's real track
   const p = [[-1500, -10600], [-1650, -9000], [-1780, -7900], [-1960, -6900], [-2200, -6050], [-2480, -5400], [-2700, -4980], ...I.course.slice(4)]; let q = []; p.forEach((b, i) => { if (!i) return q.push(b); const a = p[i - 1], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 90); for (let k = 1; k <= n; k++) q.push([0, 1].map(m => a[m] + (b[m] - a[m]) * k / n)); });
@@ -255,34 +298,38 @@ const course = (() => { // the way in from the south, eased into the ferry's rea
 })();
 const run = [0]; for (let i = 1; i < course.length; i++) run.push(run[i - 1] + Math.hypot(course[i][0] - course[i - 1][0], course[i][1] - course[i - 1][1]));
 const spot = d => { let i = run.findIndex(r => r > d); if (i < 1) i = d <= 0 ? 1 : run.length - 1; const t = clamp((d - run[i - 1]) / (run[i] - run[i - 1])); return [0, 1].map(n => course[i - 1][n] + (course[i][n] - course[i - 1][n]) * t); };
-let view, sailing = null;
-function plot() { // where the map sits: the ferry stays put on the screen and the islands slide by
-  const W = innerWidth, H = cross.firstElementChild.clientHeight, P = phone(), k = Math.max(W / 8000, H / 5400), fx = W * (P ? .5 : .62), fy = H * (P ? H < 500 ? .66 : .62 : .54), start = 3300, X0 = -3450 - fx / k, X1 = 700 + (W - fx) / k, Y0 = 100 + fy / k, Y1 = spot(start)[1] - (H - fy) / k;
-  view = { W, H, k, fx, fy, X0, Y0, w: (X1 - X0) * k, h: (Y0 - Y1) * k, start, end: run.at(-1) - 40, to: (x, y) => [(x - X0) * k, (Y0 - y) * k] }; sailing = null;
+let view, sailing = null; const harbour = document.querySelector('.harbour');
+function plot() { // where the map sits: the ferry stays put on the screen and the islands slide by. Its first and last views carry on into the page.
+  const W = main.clientWidth, H = cross.firstElementChild.clientHeight, P = phone(), k = Math.max(W / 8000, H / 5400), fx = Math.round(W * (P ? .5 : .62)), fy = Math.round(H * (P ? H < 500 ? .6 : .6 : .54)), dock = run.at(-1) - 40, start = still ? 3300 + (dock - 3300) * .62 : 3300, end = still ? start : dock, c = box(cross), snap = n => Math.round(n / CELL) * CELL;
+  const top = c.y, foot = c.y + c.h, [sx, sy] = spot(start), from = [snap(fx - (sx + 3450) * k - fx), snap(top + fy - (100 - sy) * k - fy)], X0 = sx - (fx - from[0]) / k, Y0 = sy + (top + fy - from[1]) / k; // sheet's corner: page pixels, and metres
+  const to = (x, y) => [(x - X0) * k, (Y0 - y) * k], shift = d => { const a = to(...spot(d)); return [fx - a[0], fy - a[1]]; }, last = shift(end), until = [last[0], foot - H + last[1]], a = spot(start), b = spot(start + 60), l = Math.hypot(b[0] - a[0], b[1] - a[1]), route1 = course.filter((q, i) => run[i] > start);
+  view = { W, H, k, fx, fy, top, foot, start, end, from, until, shift, now: shift(start), to, head: [(b[0] - a[0]) / l, (a[1] - b[1]) / l], turn: P ? Math.min(50, H * .09) : Math.min(76, H * .09), w: (700 - X0) * k + W - fx + CELL, h: (Y0 - sy) * k + H - fy + CELL, deep: (x, y) => { let v = depth(X0 + x / k, Y0 - y / k); const q = view.keep; if (q && v > -30 && x > q.x0 && x < q.x1 && y < q.y1) { let d = 1e9; for (const p of q.p) d = Math.min(d, Math.hypot(p[0] - x, p[1] - y)); v = Math.min(v, (d - 34) * .9); } return v; }, /* the land keeps clear of the bend */ track: o => route1.map(q => to(...q).map((n, i) => n + o[i])) };
+  const e = harbour.getBoundingClientRect(), m = box(harbour), hk = P ? .2 : .27, bx = m.x + m.w * (P ? .55 : .48), by = m.y + m.h * .5, hx = -335 - bx / hk, hy = 290 + by / hk, ht = (x, y) => [(x - hx) * hk, (hy - y) * hk];
+  view.harbour = { ...m, in: P ? -400 : 120, k: hk, X0: hx, Y0: hy, marks: g => { const n = g.createLinearGradient(0, m.y + m.h, 0, m.y + m.h + 90); n.addColorStop(0, C.magenta); n.addColorStop(1, 'rgb(176 32 122 / 0)'); dashed(g, course.slice(-60).map(q => ht(...q)), n); const b = ht(-335, 290), d = ht(30, -60); flare(g, ...b, 1.5); label(g, 'Sturdies Bay Bakery', b[0] - 16, b[1] - 24, C.magenta, 'right'); label(g, '44 Madrona Dr', b[0] - 16, b[1] - 9, C.magenta, 'right'); label(g, 'Ferry terminal', d[0] + 16, d[1] - 12); } };
+  sailing = null;
 }
-const drawMap = () => chart(map, view.X0, view.Y0, view.k, view.w, view.h, Math.min(DPR, Math.sqrt(12e6 / (view.w * view.h))), ({ ctx, to }) => {
-  dashed(ctx, course.map(c => to(...c))); label(ctx, 'Galiano Island', ...to(-2650, 1250), C.ink, 'center'); label(ctx, 'Mayne Island', ...to(1750, -3500), C.ink, 'center'); label(ctx, 'Active Pass', ...to(-1000, -2180), C.ink, 'center'); if (!phone()) label(ctx, 'From Victoria', ...to(-1900, -6300), C.magenta);
-  const b = to(-335, 290); flare(ctx, ...b); label(ctx, 'Bakery', b[0] - 14, b[1] - 12, C.magenta, 'right');
-});
+function charted() { // names and the route on the crossing's sheet, starting with the bend that the page's line arrives on
+  const v = view, i = still ? -1 : line.findIndex(q => q[1] > v.top - 30), tail = i < 0 ? [] : line.slice(i).map(q => [q[0] - v.from[0], q[1] - v.from[1]]), all = [...tail, ...(still ? course.map(q => v.to(...q)) : v.track([0, 0]))], skip = i < 0 ? 0 : miles[i] % 15;
+  if (tail.length) { const p = tail.concat(line.slice(bend, i).map(q => [q[0] - v.from[0], q[1] - v.from[1]])).filter((q, n) => n % 5 === 0), xs = p.map(q => q[0]); v.keep = { p, x0: Math.min(...xs) - 140, x1: Math.max(...xs) + 140, y1: Math.max(...p.map(q => q[1])) + 140 }; }
+  v.marks = g => { dashed(g, all, C.magenta, skip); label(g, 'Galiano Island', ...v.to(-2650, 850), C.ink, 'center'); label(g, 'Mayne Island', ...v.to(1750, -3500), C.ink, 'center'); label(g, 'Active Pass', ...v.to(-1000, -2180), C.ink, 'center'); const b = v.to(-335, 290); flare(g, ...b); label(g, 'Bakery', b[0] - 14, b[1] - 12, C.magenta, 'right'); };
+}
 function cruise() {
-  const r = cross.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) return; const p = still ? .62 : clamp((-r.top + innerHeight * .35) / (r.height - innerHeight * .85)), want = view.start + (view.end - view.start) * p; if (sailing === want) return;
-  sailing = sailing === null || Math.abs(want - sailing) < 1 ? want : sailing + (want - sailing) * .12;
-  const a = view.to(...spot(sailing)), b = view.to(...spot(Math.min(run.at(-1) - 1, sailing + 60))), c = view.to(...spot(sailing - 60));
-  map.style.transform = `translate3d(${(view.fx - a[0]).toFixed(1)}px,${(view.fy - a[1]).toFixed(1)}px,0)`; ship.style.transform = `translate(${view.fx}px,${view.fy}px) rotate(${(Math.atan2(b[1] - c[1], b[0] - c[0]) * 360 / TAU).toFixed(1)}deg)`;
-  const n = p < .3 ? 0 : p < .72 ? 1 : 2; steps.forEach((s, i) => s.classList.toggle('on', i === n));
+  const s = scrollY - main.offsetTop, v = view, on = s > v.top - innerHeight * 1.4 && s < v.foot + 50, p = still ? 0 : clamp((s - v.top) / ((v.foot - v.top - v.H) * .97)), want = !still && !docked() && on && sailing !== null && s >= v.top ? v.start : v.start + (v.end - v.start) * p; if (sailing === want) return;
+  sailing = sailing === null || !on || Math.abs(want - sailing) < 1 ? want : sailing + (want - sailing) * (s < v.top + 60 ? .35 : .12); v.now = v.shift(sailing);
+  const b = v.to(...spot(Math.min(run.at(-1) - 1, sailing + 60))), c = v.to(...spot(sailing - (sailing < v.start + 60 ? 0 : 60)));
+  map.style.transform = `translate3d(${v.now[0].toFixed(1)}px,${v.now[1].toFixed(1)}px,0)`; ship.style.transform = `translate(${v.fx}px,${v.fy}px) rotate(${(Math.atan2(b[1] - c[1], b[0] - c[0]) * 360 / TAU).toFixed(1)}deg)`;
+  const n = p < .3 ? 0 : p < .72 ? 1 : 2; steps.forEach((e, i) => e.classList.toggle('on', i === n));
 }
-const harbour = document.querySelector('#harbour');
-function* drawHarbour() { const W = harbour.parentElement.clientWidth, H = harbour.parentElement.clientHeight, P = phone(), k = P ? .2 : .27; yield* chart(harbour, -335 - W * (P ? .5 : .46) / k, 290 + H * .52 / k, k, W, H, DPR, ({ ctx, to }) => { dashed(ctx, course.map(c => to(...c))); const b = to(-335, 290), d = to(30, -60); flare(ctx, ...b, 1.5); label(ctx, 'Sturdies Bay Bakery', b[0] - 16, b[1] - 24, C.magenta, 'right'); label(ctx, '44 Madrona Dr', b[0] - 16, b[1] - 9, C.magenta, 'right'); label(ctx, 'Ferry terminal', d[0] + 16, d[1] - 12); }); }
 
 /* ---------- run ---------- */
 const links = [...document.querySelectorAll('.rail-nav a')], parts = [...document.querySelectorAll('main > section, main > #menu')]; let size = '', here = null, was = -1;
 function build() { // draw everything for this width; done again only if the page changes shape
-  const now = main.clientWidth + ' ' + main.offsetHeight; if (now === size) return; size = now; turn++; jobs = []; strips.forEach(el => el.busy = el.classList.contains('ready')); DPR = Math.min(devicePixelRatio || 1, 2);
-  route(); plot(); job(document.querySelector('.hero'), survey); document.querySelectorAll('[data-isle]').forEach(el => job(el, () => isleIn(el))); job(cross, drawMap); job(harbour.parentElement, drawHarbour); go();
+  const now = main.clientWidth + ' ' + main.offsetHeight; if (now === size) return; size = now; turn++; jobs = []; DPR = Math.min(devicePixelRatio || 1, 2);
+  plot(); route(); charted(); podTrack(); job(document.querySelector('.hero'), survey); document.querySelectorAll('[data-isle]').forEach(el => job(el, () => isleIn(el))); job(cross, chartRoom); go();
 }
 function frame(now) {
-  sail(); drawPod(now); cruise();
-  if (was !== scrollY) { was = scrollY; tend(); const part = parts.filter(p => p.getBoundingClientRect().top <= innerHeight * .4).pop(); if (part !== here) { here = part; links.forEach(a => part && a.hash === '#' + part.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); } }
+  sail(); cruise(); drawPod(now); tide(now);
+  if (was !== scrollY) { was = scrollY; const part = parts.filter(p => p.getBoundingClientRect().top <= innerHeight * .4).pop(); if (part !== here) { here = part; links.forEach(a => part && a.hash === '#' + part.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); } }
   requestAnimationFrame(frame);
 }
 let wait; const soon = ms => { clearTimeout(wait); wait = setTimeout(build, ms); };

@@ -214,11 +214,12 @@ h2 { font-size: clamp(3rem, 7vw, 6rem); }
 /* ---------- The chart, and the ferry line down it ---------- */
 body { overflow-x: clip; }
 main { position: relative; overflow-x: clip; }
-.sea, .line { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
-.sea canvas { position: absolute; left: 0; max-width: none; }
-.sea canvas, .isle canvas, #map, #harbour { opacity: 0; transition: opacity 0.45s ease; }
+.sea, .line, .sail { position: absolute; inset: 0 0 auto; width: 100%; pointer-events: none; }
+.sea canvas, #map canvas { position: absolute; max-width: none; }
+.sea canvas, .isle canvas, #map canvas { opacity: 0; transition: opacity 0.45s ease; }
 canvas.ready { opacity: 1 !important; }
 .line { z-index: 1; overflow: visible; }
+.sail { z-index: 4; overflow: visible; }
 .line > path { fill: none; stroke: var(--magenta); stroke-width: 1.6; stroke-dasharray: 9 6; opacity: 0.8; }
 
 /* ---------- Menu: each list beside its island ---------- */
@@ -239,25 +240,25 @@ canvas.ready { opacity: 1 !important; }
 a[href^="tel:"] { white-space: nowrap; }
 
 /* ---------- Mural ---------- */
-.mural { position: relative; z-index: 2; height: max(108vh, 700px); }
-.mural-text { position: relative; padding-top: clamp(40px, 9vh, 110px); }
+.mural { position: relative; z-index: 2; height: max(135vh, 860px); }
+.mural-text { position: relative; padding-top: clamp(60px, 17vh, 190px); }
+.mural-text > div { margin-left: 54%; }
 .mural-text p { max-width: 33em; margin-top: 20px; }
-#pod { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#pod { position: absolute; left: 0; bottom: 0; width: 100%; height: calc(100% + 34vh); pointer-events: none; } /* starts beside the end of the baking */
 
 /* ---------- Crossing: the map stays on screen while the ferry sails ---------- */
-.crossing { position: relative; z-index: 3; height: 330vh; margin-top: -4vh; }
+.crossing { position: relative; z-index: 3; height: 330vh; }
 .crossing-stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
-.map-view { position: absolute; inset: 0; -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 86%, transparent); mask-image: linear-gradient(transparent, #000 16%, #000 86%, transparent); }
-.map-view::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 56% 62% at 24% 16%, rgb(251 251 247 / 0.96) 45%, rgb(251 251 247 / 0)); }
+.map-view { position: absolute; inset: 0; }
 #map { position: absolute; left: 0; top: 0; max-width: none; will-change: transform; }
 .ship { position: absolute; left: 0; top: 0; width: 1px; height: 1px; transform-origin: 0 0; overflow: visible; will-change: transform; }
 .crossing-text { position: absolute; inset: 0 0 auto; z-index: 2; padding-top: clamp(90px, 13vh, 130px); }
 .crossing-text ol { display: grid; list-style: none; margin: 20px 0 0; padding: 0; font-size: 1.25rem; font-weight: 500; }
-.crossing-text li { grid-area: 1 / 1; opacity: 0; transition: opacity 0.4s; max-width: 28em; text-wrap: balance; }
+.crossing-text li { grid-area: 1 / 1; justify-self: start; opacity: 0; transition: opacity 0.4s; max-width: 28em; padding: 5px 12px; background: rgb(251 251 247 / 0.9); text-wrap: balance; }
 .crossing-text li.on { opacity: 1; }
 
 /* ---------- Visit ---------- */
-.visit { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px; min-height: 92vh; align-items: center; padding-block: 20px; }
+.visit { position: relative; z-index: 2; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 40px; min-height: 92vh; align-items: center; padding-block: 16vh 20px; }
 .visit-note { margin-top: 18px; max-width: 27em; color: var(--ink-soft); }
 .details { display: grid; gap: 18px; margin: 26px 0 30px; }
 .details dt { font-size: 0.9rem; color: var(--ink-soft); }
@@ -265,8 +266,7 @@ a[href^="tel:"] { white-space: nowrap; }
 .details a { text-decoration-color: var(--magenta); text-underline-offset: 4px; }
 .hours-row { display: flex; justify-content: space-between; gap: 24px; max-width: 17em; }
 .visit-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 24px; }
-.harbour { --m: linear-gradient(90deg, transparent, #000 34%), linear-gradient(transparent, #000 16%, #000 84%, transparent); height: min(84vh, 760px); min-height: 420px; margin-right: calc(-1 * max(var(--gutter), 100vw - var(--rail) - 1240px + var(--gutter))); overflow: hidden; -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-composite: source-in; mask-composite: intersect; }
-#harbour { display: block; max-width: none; }
+.harbour { height: min(84vh, 760px); min-height: 420px; margin-right: calc(-1 * max(var(--gutter), 100vw - var(--rail) - 1240px + var(--gutter))); } /* the chart leaves room here for Sturdies Bay */
 .footer { position: relative; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; max-width: none; padding-block: 90px 34px; font-size: 0.85rem; color: var(--ink-soft); }
 .footer a { color: inherit; }
 .social { display: flex; gap: 16px; }
@@ -303,12 +303,13 @@ a[href^="tel:"] { white-space: nowrap; }
   .stop, .stop.flip { grid-template-columns: minmax(0, 1fr); gap: 34px; min-height: 0; padding: 70px 44px 50px var(--gutter); }
   .stop > .isle { order: -1; max-width: 420px; }
   #menu, .stop, .mural, .visit { scroll-margin-top: 44px; }
-  .mural { height: max(104vh, 800px); }
-  .mural-text { padding-right: 44px; }
-  .map-view::after { background: linear-gradient(rgb(251 251 247 / 0.96) 30%, rgb(251 251 247 / 0) 46%); }
+  .mural { height: auto; padding: min(112vw, 76vh) 0 46vh; }
+  .mural-text { padding: 0 44px 0 var(--gutter); }
+  .mural-text > div { margin-left: 0; }
   .crossing-text { padding-top: 84px; }
+  .crossing-text li { max-width: 14.5em; }
   .visit { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
-  .harbour { --m: linear-gradient(transparent, #000 20%, #000 80%, transparent); height: 420px; margin-inline: calc(-1 * var(--gutter)); }
+  .harbour { height: 420px; margin-inline: calc(-1 * var(--gutter)); }
   .footer { padding-top: 50px; }
 }
 @media (max-width: 520px) {
@@ -356,9 +357,8 @@ a[href^="tel:"] { white-space: nowrap; }
   .stop > .isle, .stop.flip > .isle { order: 0; }
   .words h2 { font-size: 2.6rem; }
   .words ul { font-size: 1.1rem; line-height: 1.42; }
-  .mural { height: max(170vh, 640px); }
+  .mural { padding-top: 96vh; }
   .stop, .stop.flip { padding-right: 84px; }
-  .mural-text { padding-top: 60px; }
   .crossing-text { padding-top: 72px; }
   .crossing-text h2 { font-size: 2.2rem; }
   .crossing-text ol { margin-top: 6px; font-size: 1.05rem; }
@@ -397,7 +397,7 @@ a[href^="tel:"] { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   #chart, .chart-note, .hero h1, .hero-sub { animation: none; }
-  .sea canvas, .isle canvas, #map, #harbour, .crossing-text li { transition: none; }
+  .sea canvas, .isle canvas, #map canvas, .crossing-text li { transition: none; }
   .boat { display: none; }
   .crossing { height: 100vh; min-height: 640px; }
   .crossing-stage { position: relative; height: 100%; }
